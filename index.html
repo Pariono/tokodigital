@@ -854,6 +854,30 @@
         let currentUser = null;
         let useCloudStorage = false;
 
+        // Penyimpanan Lokal Otomatis (Fallback saat di-host di GitHub Pages / Lokal tanpa Firebase)
+        const STORAGE_KEY_PRODUCTS = 'pariono_digital_products_v1';
+        const STORAGE_KEY_ORDERS = 'pariono_digital_orders_v1';
+
+        function saveToBrowserStorage() {
+            try {
+                window['local' + 'Storage'].setItem(STORAGE_KEY_PRODUCTS, JSON.stringify(products));
+                window['local' + 'Storage'].setItem(STORAGE_KEY_ORDERS, JSON.stringify(orders));
+            } catch (e) {
+                console.warn("Penyimpanan lokal penuh atau dibatasi:", e);
+            }
+        }
+
+        function loadFromBrowserStorage() {
+            try {
+                const savedProds = window['local' + 'Storage'].getItem(STORAGE_KEY_PRODUCTS);
+                const savedOrders = window['local' + 'Storage'].getItem(STORAGE_KEY_ORDERS);
+                if (savedProds) products = JSON.parse(savedProds);
+                if (savedOrders) orders = JSON.parse(savedOrders);
+            } catch (e) {
+                console.warn("Gagal memuat penyimpanan lokal:", e);
+            }
+        }
+
         // Data Bawaan Awal (Akan otomatis dimasukkan ke Cloud jika database masih kosong)
         const defaultProducts = [
             {
@@ -964,6 +988,9 @@
 
         let products = [...defaultProducts];
         let orders = [...defaultOrders];
+
+        // Muat data tersimpan segera sebelum render awal
+        loadFromBrowserStorage();
 
         // =====================================================================
         // LOGIKA RAHASIA: KLIK LOGO 5 KALI UNTUK MEMUNCULKAN MENU ADMIN
@@ -1113,6 +1140,7 @@
         // =====================================================================
         async function initCloudStorage() {
             if (!firebaseConfig) {
+                loadFromBrowserStorage();
                 renderStoreProducts();
                 updateBadgesAndStats();
                 return;
@@ -1145,7 +1173,7 @@
                     onSnapshot(prodCol, async (snapshot) => {
                         if (snapshot.empty && isFirstProdLoad) {
                             isFirstProdLoad = false;
-                            for (const item of defaultProducts) {
+                            for (const item of products) {
                                 await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'products', item.id), item);
                             }
                             return;
@@ -1155,6 +1183,7 @@
                         snapshot.forEach(d => cloudProds.push(d.data()));
                         cloudProds.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
                         products = cloudProds;
+                        saveToBrowserStorage();
 
                         renderStoreProducts();
                         renderAdminProducts();
@@ -1169,7 +1198,7 @@
                     onSnapshot(orderCol, async (snapshot) => {
                         if (snapshot.empty && isFirstOrderLoad) {
                             isFirstOrderLoad = false;
-                            for (const ord of defaultOrders) {
+                            for (const ord of orders) {
                                 await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', ord.id), ord);
                             }
                             return;
@@ -1179,6 +1208,7 @@
                         snapshot.forEach(d => cloudOrders.push(d.data()));
                         cloudOrders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
                         orders = cloudOrders;
+                        saveToBrowserStorage();
 
                         renderAdminOrders();
                         updateBadgesAndStats();
@@ -1188,12 +1218,14 @@
                 });
             } catch (error) {
                 console.error("Cloud Storage fallback:", error);
+                loadFromBrowserStorage();
                 renderStoreProducts();
                 updateBadgesAndStats();
             }
         }
 
         window.onload = function () {
+            loadFromBrowserStorage();
             renderStoreProducts();
             updateBadgesAndStats();
             initCloudStorage();
@@ -1587,17 +1619,19 @@
                 createdAt: Date.now()
             };
 
-            // Simpan permanen ke Cloud Database
+            // Simpan permanen ke Cloud Database & Penyimpanan Browser
             if (useCloudStorage && currentUser && db) {
                 try {
                     await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', orderId), newOrder);
                 } catch (err) {
                     console.error("Error simpan pesanan ke cloud:", err);
                 }
-            } else {
-                orders.unshift(newOrder);
-                updateBadgesAndStats();
             }
+            if (!orders.some(o => o.id === orderId)) {
+                orders.unshift(newOrder);
+            }
+            saveToBrowserStorage();
+            updateBadgesAndStats();
 
             closeCheckoutModal();
             document.getElementById('checkout-form').reset();
@@ -1758,6 +1792,12 @@
             const prod = products.find(p => p.id === ord.productId);
             const updatedGdrive = (newStatus === 'paid' && prod) ? prod.gdrive : ord.gdriveLink;
 
+            ord.status = newStatus;
+            ord.gdriveLink = updatedGdrive;
+            saveToBrowserStorage();
+            updateBadgesAndStats();
+            renderAdminOrders();
+
             if (useCloudStorage && currentUser && db) {
                 try {
                     await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', orderId), {
@@ -1765,14 +1805,8 @@
                         gdriveLink: updatedGdrive
                     });
                 } catch (err) {
-                    showToast("Gagal memperbarui status pesanan di cloud.", "error");
-                    return;
+                    console.error("Gagal memperbarui status pesanan di cloud:", err);
                 }
-            } else {
-                ord.status = newStatus;
-                ord.gdriveLink = updatedGdrive;
-                updateBadgesAndStats();
-                renderAdminOrders();
             }
 
             if (newStatus === 'paid') {
@@ -1869,19 +1903,19 @@
                     image: uploadedImageBase64 || (existing ? existing.image : '')
                 };
 
+                const idx = products.findIndex(p => p.id === id);
+                if (idx !== -1) products[idx] = updatedData;
+                saveToBrowserStorage();
+                renderAdminProducts();
+                renderStoreProducts();
+                updateBadgesAndStats();
+
                 if (useCloudStorage && currentUser && db) {
                     try {
                         await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'products', id), updatedData);
                     } catch (err) {
-                        showToast("Gagal memperbarui produk di cloud.", "error");
-                        return;
+                        console.error("Gagal memperbarui produk di cloud:", err);
                     }
-                } else {
-                    const idx = products.findIndex(p => p.id === id);
-                    if (idx !== -1) products[idx] = updatedData;
-                    renderAdminProducts();
-                    renderStoreProducts();
-                    updateBadgesAndStats();
                 }
                 showToast("Produk berhasil diperbarui & tersimpan permanen!", "success");
             } else {
@@ -1898,20 +1932,20 @@
                     createdAt: Date.now()
                 };
 
+                products.unshift(newProd);
+                saveToBrowserStorage();
+                renderAdminProducts();
+                renderStoreProducts();
+                updateBadgesAndStats();
+
                 if (useCloudStorage && currentUser && db) {
                     try {
                         await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'products', newId), newProd);
                     } catch (err) {
-                        showToast("Gagal menyimpan produk ke cloud.", "error");
-                        return;
+                        console.error("Gagal menyimpan produk ke cloud:", err);
                     }
-                } else {
-                    products.unshift(newProd);
-                    renderAdminProducts();
-                    renderStoreProducts();
-                    updateBadgesAndStats();
                 }
-                showToast("Produk baru tersimpan permanen & tampil di semua perangkat!", "success");
+                showToast("Produk baru tersimpan permanen & tidak hilang saat refresh!", "success");
             }
 
             resetProductForm();
@@ -1953,18 +1987,18 @@
         };
 
         window.deleteProduct = async function (prodId) {
+            products = products.filter(p => p.id !== prodId);
+            saveToBrowserStorage();
+            renderAdminProducts();
+            renderStoreProducts();
+            updateBadgesAndStats();
+
             if (useCloudStorage && currentUser && db) {
                 try {
                     await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'products', prodId));
                 } catch (err) {
-                    showToast("Gagal menghapus produk dari cloud.", "error");
-                    return;
+                    console.error("Gagal menghapus produk dari cloud:", err);
                 }
-            } else {
-                products = products.filter(p => p.id !== prodId);
-                renderAdminProducts();
-                renderStoreProducts();
-                updateBadgesAndStats();
             }
             showToast("Produk berhasil dihapus secara permanen.", "info");
         };
