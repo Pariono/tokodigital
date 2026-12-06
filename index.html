@@ -154,7 +154,7 @@
                         <h1 class="font-black text-lg sm:text-xl tracking-tight text-slate-900 leading-none">
                             Pariono<span class="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">Digital</span>
                         </h1>
-                        <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span id="cloud-status-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span> Online
                         </span>
                     </div>
@@ -828,9 +828,13 @@
     </div>
 
     <!-- =====================================================================
-         JAVASCRIPT LOGIC (STATE, PWA MANIFEST, QRIS, UPLOAD GAMBAR, WA)
+         JAVASCRIPT LOGIC (STATE, CLOUD STORAGE, PWA MANIFEST, QRIS, UPLOAD GAMBAR, WA)
     ====================================================================== -->
-    <script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
         // Nomor WA Admin sesuai permintaan user
         const ADMIN_WA_NUMBER = "6285210212740";
         const ADMIN_PIN = "1234";
@@ -841,9 +845,130 @@
         let deferredPrompt = null;
 
         // =====================================================================
+        // KONFIGURASI CLOUD DATABASE (FIRESTORE) AGAR DATA PERMANEN & SINKRON
+        // =====================================================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'toko-pariono-digital';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let useCloudStorage = false;
+
+        // Data Bawaan Awal (Akan otomatis dimasukkan ke Cloud jika database masih kosong)
+        const defaultProducts = [
+            {
+                id: "PRD-001",
+                name: "Aplikasi Kasir POS & Inventory UMKM Pro",
+                category: "Aplikasi",
+                price: 85000,
+                image: "https://placehold.co/600x400/4f46e5/ffffff?text=Aplikasi+Kasir+POS+Pro",
+                gdrive: "https://drive.google.com/drive/folders/1ContohLinkAplikasiKasirPOSPro",
+                demo: "https://example.com",
+                desc: "Aplikasi kasir berbasis web lengkap dengan cetak struk thermal Bluetooth, manajemen stok barang, laporan laba rugi harian/bulanan, dan multi-kasir. Full source code siap pakai.",
+                createdAt: 1700000001
+            },
+            {
+                id: "PRD-002",
+                name: "Template Blogger Pro - Berita & Majalah SEO Fast",
+                category: "Template Blogger Pro",
+                price: 50000,
+                image: "https://placehold.co/600x400/0f172a/ffffff?text=Template+Blogger+Berita+SEO",
+                gdrive: "https://drive.google.com/file/d/1ContohTemplateBloggerBeritaPro/view",
+                demo: "https://example.com",
+                desc: "Template Blogger premium super cepat (PageSpeed 99/100), struktur Schema JSON-LD otomatis, slot iklan AdSense high CTR, dark mode, dan desain responsif modern.",
+                createdAt: 1700000002
+            },
+            {
+                id: "PRD-003",
+                name: "Aplikasi Undangan Digital Pernikahan & RSVP WA",
+                category: "Aplikasi",
+                price: 95000,
+                image: "https://placehold.co/600x400/db2777/ffffff?text=Aplikasi+Undangan+Digital",
+                gdrive: "https://drive.google.com/drive/folders/1ContohAplikasiUndanganDigital",
+                demo: "https://example.com",
+                desc: "Platform pembuatan undangan pernikahan digital otomatis dengan 15 tema elegan, musik latar, hitung mundur acara, galeri foto, dan konfirmasi kehadiran langsung ke WhatsApp.",
+                createdAt: 1700000003
+            },
+            {
+                id: "PRD-004",
+                name: "Template Blogger Pro - Toko Online & Katalog WA",
+                category: "Template Blogger Pro",
+                price: 60000,
+                image: "https://placehold.co/600x400/059669/ffffff?text=Template+Blogger+Toko+Online",
+                gdrive: "https://drive.google.com/file/d/1ContohTemplateBloggerTokoWA/view",
+                demo: "https://example.com",
+                desc: "Ubah blogspot menjadi toko online profesional dengan keranjang belanja otomatis, hitung ongkir, dan checkout langsung terhubung ke WhatsApp penjual.",
+                createdAt: 1700000004
+            },
+            {
+                id: "PRD-005",
+                name: "Aplikasi Manajemen Sekolah & SPP Siswa",
+                category: "Aplikasi",
+                price: 120000,
+                image: "https://placehold.co/600x400/2563eb/ffffff?text=Aplikasi+SPP+%26+Sekolah",
+                gdrive: "https://drive.google.com/drive/folders/1ContohAplikasiSPPSekolah",
+                demo: "https://example.com",
+                desc: "Sistem informasi administrasi sekolah meliputi pembayaran SPP siswa, absensi digital, data guru, dan notifikasi tagihan otomatis ke orang tua.",
+                createdAt: 1700000005
+            },
+            {
+                id: "PRD-006",
+                name: "Template Blogger Pro - Landing Page Jasa & Produk",
+                category: "Template Blogger Pro",
+                price: 45000,
+                image: "https://placehold.co/600x400/7c3aed/ffffff?text=Template+Landing+Page+Pro",
+                gdrive: "https://drive.google.com/file/d/1ContohTemplateLandingPagePro/view",
+                demo: "https://example.com",
+                desc: "Template Blogger khusus landing page penjualan produk digital atau jasa. Dilengkapi tabel harga, testimoni slider, FAQ akordeon, dan tombol CTA melayang.",
+                createdAt: 1700000006
+            },
+            {
+                id: "PRD-007",
+                name: "Aplikasi Sistem Antrean Klinik & Puskesmas",
+                category: "Aplikasi",
+                price: 110000,
+                image: "https://placehold.co/600x400/0891b2/ffffff?text=Aplikasi+Antrean+Klinik",
+                gdrive: "https://drive.google.com/drive/folders/1ContohAplikasiAntreanKlinik",
+                demo: "https://example.com",
+                desc: "Aplikasi antrean pasien dengan pemanggilan suara otomatis (Text-to-Speech Bahasa Indonesia), layar monitor ruang tunggu, dan cetak nomor antrean.",
+                createdAt: 1700000007
+            }
+        ];
+
+        const defaultOrders = [
+            {
+                id: "ORD-8821",
+                date: "06 Des 2026, 07:15",
+                buyerName: "Budi Santoso",
+                buyerWa: "081234567890",
+                productId: "PRD-002",
+                productName: "Template Blogger Pro - Berita & Majalah SEO Fast",
+                price: 50000,
+                gdriveLink: "https://drive.google.com/file/d/1ContohTemplateBloggerBeritaPro/view",
+                status: "paid",
+                createdAt: 1700000001
+            },
+            {
+                id: "ORD-8822",
+                date: "06 Des 2026, 07:25",
+                buyerName: "Siti Aminah",
+                buyerWa: "085711223344",
+                productId: "PRD-001",
+                productName: "Aplikasi Kasir POS & Inventory UMKM Pro",
+                price: 85000,
+                gdriveLink: "https://drive.google.com/drive/folders/1ContohLinkAplikasiKasirPOSPro",
+                status: "pending",
+                createdAt: 1700000002
+            }
+        ];
+
+        let products = [...defaultProducts];
+        let orders = [...defaultOrders];
+
+        // =====================================================================
         // LOGIKA RAHASIA: KLIK LOGO 5 KALI UNTUK MEMUNCULKAN MENU ADMIN
         // =====================================================================
-        function handleLogoTap() {
+        window.handleLogoTap = function () {
             switchView('store');
 
             if (isAdminMenuUnlocked) return;
@@ -855,22 +980,19 @@
                 logoTapCount = 0;
                 unlockAdminMenu();
             } else {
-                // Reset hitungan jika jeda klik lebih dari 2 detik
                 logoTapTimer = setTimeout(() => {
                     logoTapCount = 0;
                 }, 2000);
             }
-        }
+        };
 
         function unlockAdminMenu() {
             isAdminMenuUnlocked = true;
 
-            // Tampilkan tombol Menu Admin di Header Desktop/Mobile
             const navAdminBtn = document.getElementById('nav-admin-btn');
             navAdminBtn.classList.remove('hidden');
             navAdminBtn.classList.add('flex');
 
-            // Tampilkan tab Admin di Bottom Navigation Bar Mobile (PWA)
             const pwaGrid = document.getElementById('pwa-bottom-grid');
             const pwaAdminTab = document.getElementById('pwa-nav-admin');
             pwaGrid.classList.remove('grid-cols-3');
@@ -881,12 +1003,11 @@
             showToast("Akses Menu Admin telah dimunculkan!", "info");
         }
 
-        function logoutAdmin() {
+        window.logoutAdmin = function () {
             isAdminAuthenticated = false;
             isAdminMenuUnlocked = false;
             logoTapCount = 0;
 
-            // Sembunyikan kembali tombol Menu Admin & tombol Logout di Header
             const navAdminBtn = document.getElementById('nav-admin-btn');
             navAdminBtn.classList.add('hidden');
             navAdminBtn.classList.remove('flex');
@@ -895,7 +1016,6 @@
             navLogoutBtn.classList.add('hidden');
             navLogoutBtn.classList.remove('flex');
 
-            // Sembunyikan tab Admin di Bottom Navigation Bar Mobile (PWA)
             const pwaGrid = document.getElementById('pwa-bottom-grid');
             const pwaAdminTab = document.getElementById('pwa-nav-admin');
             pwaGrid.classList.remove('grid-cols-4');
@@ -903,10 +1023,9 @@
             pwaAdminTab.classList.add('hidden');
             pwaAdminTab.classList.remove('flex');
 
-            // Kembalikan tampilan ke halaman utama toko
             switchView('store');
             showToast("Admin berhasil logout. Menu Admin disembunyikan kembali.", "info");
-        }
+        };
 
         // =====================================================================
         // INISIALISASI PWA MANIFEST DINAMIS (AGAR SIAP DIINSTALL DI HP)
@@ -947,7 +1066,7 @@
             document.getElementById('pwa-install-bar').classList.remove('hidden');
         });
 
-        function triggerPwaInstall() {
+        window.triggerPwaInstall = function () {
             if (deferredPrompt) {
                 deferredPrompt.prompt();
                 deferredPrompt.userChoice.then(() => {
@@ -957,119 +1076,19 @@
             } else {
                 showPwaGuideModal();
             }
-        }
+        };
 
-        function dismissPwaBanner() {
+        window.dismissPwaBanner = function () {
             document.getElementById('pwa-install-bar').classList.add('hidden');
-        }
+        };
 
-        function showPwaGuideModal() {
+        window.showPwaGuideModal = function () {
             document.getElementById('pwa-guide-modal').classList.remove('hidden');
-        }
+        };
 
-        function closePwaGuideModal() {
+        window.closePwaGuideModal = function () {
             document.getElementById('pwa-guide-modal').classList.add('hidden');
-        }
-
-        // Data Awal Produk (Contoh Aplikasi & Template Blogger Pro)
-        let products = [
-            {
-                id: "PRD-001",
-                name: "Aplikasi Kasir POS & Inventory UMKM Pro",
-                category: "Aplikasi",
-                price: 85000,
-                image: "https://placehold.co/600x400/4f46e5/ffffff?text=Aplikasi+Kasir+POS+Pro",
-                gdrive: "https://drive.google.com/drive/folders/1ContohLinkAplikasiKasirPOSPro",
-                demo: "https://example.com",
-                desc: "Aplikasi kasir berbasis web lengkap dengan cetak struk thermal Bluetooth, manajemen stok barang, laporan laba rugi harian/bulanan, dan multi-kasir. Full source code siap pakai."
-            },
-            {
-                id: "PRD-002",
-                name: "Template Blogger Pro - Berita & Majalah SEO Fast",
-                category: "Template Blogger Pro",
-                price: 50000,
-                image: "https://placehold.co/600x400/0f172a/ffffff?text=Template+Blogger+Berita+SEO",
-                gdrive: "https://drive.google.com/file/d/1ContohTemplateBloggerBeritaPro/view",
-                demo: "https://example.com",
-                desc: "Template Blogger premium super cepat (PageSpeed 99/100), struktur Schema JSON-LD otomatis, slot iklan AdSense high CTR, dark mode, dan desain responsif modern."
-            },
-            {
-                id: "PRD-003",
-                name: "Aplikasi Undangan Digital Pernikahan & RSVP WA",
-                category: "Aplikasi",
-                price: 95000,
-                image: "https://placehold.co/600x400/db2777/ffffff?text=Aplikasi+Undangan+Digital",
-                gdrive: "https://drive.google.com/drive/folders/1ContohAplikasiUndanganDigital",
-                demo: "https://example.com",
-                desc: "Platform pembuatan undangan pernikahan digital otomatis dengan 15 tema elegan, musik latar, hitung mundur acara, galeri foto, dan konfirmasi kehadiran langsung ke WhatsApp."
-            },
-            {
-                id: "PRD-004",
-                name: "Template Blogger Pro - Toko Online & Katalog WA",
-                category: "Template Blogger Pro",
-                price: 60000,
-                image: "https://placehold.co/600x400/059669/ffffff?text=Template+Blogger+Toko+Online",
-                gdrive: "https://drive.google.com/file/d/1ContohTemplateBloggerTokoWA/view",
-                demo: "https://example.com",
-                desc: "Ubah blogspot menjadi toko online profesional dengan keranjang belanja otomatis, hitung ongkir, dan checkout langsung terhubung ke WhatsApp penjual."
-            },
-            {
-                id: "PRD-005",
-                name: "Aplikasi Manajemen Sekolah & SPP Siswa",
-                category: "Aplikasi",
-                price: 120000,
-                image: "https://placehold.co/600x400/2563eb/ffffff?text=Aplikasi+SPP+%26+Sekolah",
-                gdrive: "https://drive.google.com/drive/folders/1ContohAplikasiSPPSekolah",
-                demo: "https://example.com",
-                desc: "Sistem informasi administrasi sekolah meliputi pembayaran SPP siswa, absensi digital, data guru, dan notifikasi tagihan otomatis ke orang tua."
-            },
-            {
-                id: "PRD-006",
-                name: "Template Blogger Pro - Landing Page Jasa & Produk",
-                category: "Template Blogger Pro",
-                price: 45000,
-                image: "https://placehold.co/600x400/7c3aed/ffffff?text=Template+Landing+Page+Pro",
-                gdrive: "https://drive.google.com/file/d/1ContohTemplateLandingPagePro/view",
-                demo: "https://example.com",
-                desc: "Template Blogger khusus landing page penjualan produk digital atau jasa. Dilengkapi tabel harga, testimoni slider, FAQ akordeon, dan tombol CTA melayang."
-            },
-            {
-                id: "PRD-007",
-                name: "Aplikasi Sistem Antrean Klinik & Puskesmas",
-                category: "Aplikasi",
-                price: 110000,
-                image: "https://placehold.co/600x400/0891b2/ffffff?text=Aplikasi+Antrean+Klinik",
-                gdrive: "https://drive.google.com/drive/folders/1ContohAplikasiAntreanKlinik",
-                demo: "https://example.com",
-                desc: "Aplikasi antrean pasien dengan pemanggilan suara otomatis (Text-to-Speech Bahasa Indonesia), layar monitor ruang tunggu, dan cetak nomor antrean."
-            }
-        ];
-
-        // Data Pesanan Pelanggan
-        let orders = [
-            {
-                id: "ORD-8821",
-                date: "06 Des 2026, 07:15",
-                buyerName: "Budi Santoso",
-                buyerWa: "081234567890",
-                productId: "PRD-002",
-                productName: "Template Blogger Pro - Berita & Majalah SEO Fast",
-                price: 50000,
-                gdriveLink: "https://drive.google.com/file/d/1ContohTemplateBloggerBeritaPro/view",
-                status: "paid"
-            },
-            {
-                id: "ORD-8822",
-                date: "06 Des 2026, 07:25",
-                buyerName: "Siti Aminah",
-                buyerWa: "085711223344",
-                productId: "PRD-001",
-                productName: "Aplikasi Kasir POS & Inventory UMKM Pro",
-                price: 85000,
-                gdriveLink: "https://drive.google.com/drive/folders/1ContohLinkAplikasiKasirPOSPro",
-                status: "pending"
-            }
-        ];
+        };
 
         // State Filter & Pagination Halaman Utama
         let storeState = {
@@ -1090,11 +1109,94 @@
         let selectedCheckoutProduct = null;
 
         // =====================================================================
-        // INISIALISASI HALAMAN
+        // INISIALISASI CLOUD DATABASE & REALTIME SYNC
         // =====================================================================
+        async function initCloudStorage() {
+            if (!firebaseConfig) {
+                renderStoreProducts();
+                updateBadgesAndStats();
+                return;
+            }
+
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    currentUser = user;
+                    if (!user) return;
+                    useCloudStorage = true;
+
+                    const statusBadge = document.getElementById('cloud-status-badge');
+                    if (statusBadge) {
+                        statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span> Cloud Sync`;
+                    }
+
+                    // 1. Listener Real-time Koleksi Produk
+                    const prodCol = collection(db, 'artifacts', appId, 'public', 'data', 'products');
+                    let isFirstProdLoad = true;
+                    onSnapshot(prodCol, async (snapshot) => {
+                        if (snapshot.empty && isFirstProdLoad) {
+                            isFirstProdLoad = false;
+                            for (const item of defaultProducts) {
+                                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'products', item.id), item);
+                            }
+                            return;
+                        }
+                        isFirstProdLoad = false;
+                        const cloudProds = [];
+                        snapshot.forEach(d => cloudProds.push(d.data()));
+                        cloudProds.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                        products = cloudProds;
+
+                        renderStoreProducts();
+                        renderAdminProducts();
+                        updateBadgesAndStats();
+                    }, (err) => {
+                        console.error("Gagal sinkronisasi produk:", err);
+                    });
+
+                    // 2. Listener Real-time Koleksi Pesanan
+                    const orderCol = collection(db, 'artifacts', appId, 'public', 'data', 'orders');
+                    let isFirstOrderLoad = true;
+                    onSnapshot(orderCol, async (snapshot) => {
+                        if (snapshot.empty && isFirstOrderLoad) {
+                            isFirstOrderLoad = false;
+                            for (const ord of defaultOrders) {
+                                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', ord.id), ord);
+                            }
+                            return;
+                        }
+                        isFirstOrderLoad = false;
+                        const cloudOrders = [];
+                        snapshot.forEach(d => cloudOrders.push(d.data()));
+                        cloudOrders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                        orders = cloudOrders;
+
+                        renderAdminOrders();
+                        updateBadgesAndStats();
+                    }, (err) => {
+                        console.error("Gagal sinkronisasi pesanan:", err);
+                    });
+                });
+            } catch (error) {
+                console.error("Cloud Storage fallback:", error);
+                renderStoreProducts();
+                updateBadgesAndStats();
+            }
+        }
+
         window.onload = function () {
             renderStoreProducts();
             updateBadgesAndStats();
+            initCloudStorage();
         };
 
         // =====================================================================
@@ -1159,7 +1261,7 @@
             });
         }
 
-        function switchView(view) {
+        window.switchView = function (view) {
             const storeView = document.getElementById('store-view');
             const adminView = document.getElementById('admin-view');
             const navStoreBtn = document.getElementById('nav-store-btn');
@@ -1173,7 +1275,6 @@
                 if (isAdminMenuUnlocked) {
                     navAdminBtn.className = "flex relative overflow-hidden px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 hover:bg-indigo-950 text-white shadow-md transition-all duration-300 items-center gap-2 group";
                 }
-                // Tampilkan tombol logout hanya jika admin masih login
                 if (isAdminAuthenticated) {
                     navLogoutBtn.classList.remove('hidden');
                     navLogoutBtn.classList.add('flex');
@@ -1189,7 +1290,6 @@
                 navStoreBtn.className = "hidden sm:flex px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition items-center gap-2";
                 navAdminBtn.className = "flex relative overflow-hidden px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow-md transition-all duration-300 items-center gap-2 group";
                 
-                // Munculkan tombol Logout karena admin sudah masuk
                 navLogoutBtn.classList.remove('hidden');
                 navLogoutBtn.classList.add('flex');
 
@@ -1198,9 +1298,9 @@
                 renderAdminProducts();
                 updateBadgesAndStats();
             }
-        }
+        };
 
-        function openAdminAuth() {
+        window.openAdminAuth = function () {
             if (!isAdminMenuUnlocked) return;
             if (isAdminAuthenticated) {
                 switchView('admin');
@@ -1209,13 +1309,13 @@
                 document.getElementById('admin-pin-modal').classList.remove('hidden');
                 setTimeout(() => document.getElementById('admin-pin-input').focus(), 100);
             }
-        }
+        };
 
-        function closeAdminPinModal() {
+        window.closeAdminPinModal = function () {
             document.getElementById('admin-pin-modal').classList.add('hidden');
-        }
+        };
 
-        function verifyAdminPin(e) {
+        window.verifyAdminPin = function (e) {
             e.preventDefault();
             const pin = document.getElementById('admin-pin-input').value;
             if (pin === ADMIN_PIN) {
@@ -1226,9 +1326,9 @@
             } else {
                 showToast("PIN Admin salah! Coba masukkan 1234", "error");
             }
-        }
+        };
 
-        function switchAdminTab(tab) {
+        window.switchAdminTab = function (tab) {
             const ordersSec = document.getElementById('admin-orders-section');
             const productsSec = document.getElementById('admin-products-section');
             const tabOrdersBtn = document.getElementById('tab-orders-btn');
@@ -1247,12 +1347,12 @@
                 tabOrdersBtn.className = "px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition flex items-center gap-2";
                 renderAdminProducts();
             }
-        }
+        };
 
         // =====================================================================
         // KATALOG PRODUK HALAMAN UTAMA + NEXT & PREV PAGINATION
         // =====================================================================
-        function filterCategory(cat) {
+        window.filterCategory = function (cat) {
             storeState.category = cat;
             storeState.currentPage = 1;
 
@@ -1269,19 +1369,19 @@
             else if (cat === 'Template Blogger Pro') updatePwaBottomNav('pwa-nav-tpl');
 
             renderStoreProducts();
-        }
+        };
 
-        function handleStoreSearch(val) {
+        window.handleStoreSearch = function (val) {
             storeState.search = val.toLowerCase().trim();
             storeState.currentPage = 1;
             renderStoreProducts();
-        }
+        };
 
-        function changeStorePerPage(val) {
+        window.changeStorePerPage = function (val) {
             storeState.perPage = parseInt(val, 10);
             storeState.currentPage = 1;
             renderStoreProducts();
-        }
+        };
 
         function getFilteredStoreProducts() {
             return products.filter(p => {
@@ -1369,33 +1469,33 @@
             pageNumbersEl.innerHTML = pageBtns;
         }
 
-        function prevStorePage() {
+        window.prevStorePage = function () {
             if (storeState.currentPage > 1) {
                 storeState.currentPage--;
                 renderStoreProducts();
                 document.getElementById('katalog-section').scrollIntoView({ behavior: 'smooth' });
             }
-        }
+        };
 
-        function nextStorePage() {
+        window.nextStorePage = function () {
             const totalPages = Math.ceil(getFilteredStoreProducts().length / storeState.perPage);
             if (storeState.currentPage < totalPages) {
                 storeState.currentPage++;
                 renderStoreProducts();
                 document.getElementById('katalog-section').scrollIntoView({ behavior: 'smooth' });
             }
-        }
+        };
 
-        function goToStorePage(page) {
+        window.goToStorePage = function (page) {
             storeState.currentPage = page;
             renderStoreProducts();
             document.getElementById('katalog-section').scrollIntoView({ behavior: 'smooth' });
-        }
+        };
 
         // =====================================================================
         // MODAL DETAIL PRODUK
         // =====================================================================
-        function openDetailModal(prodId) {
+        window.openDetailModal = function (prodId) {
             const prod = products.find(p => p.id === prodId);
             if (!prod) return;
 
@@ -1419,16 +1519,16 @@
             };
 
             document.getElementById('detail-modal').classList.remove('hidden');
-        }
+        };
 
-        function closeDetailModal() {
+        window.closeDetailModal = function () {
             document.getElementById('detail-modal').classList.add('hidden');
-        }
+        };
 
         // =====================================================================
         // CHECKOUT QRIS TOKO PARIONO & KONFIRMASI WHATSAPP (085210212740)
         // =====================================================================
-        function openCheckoutModal(prodId) {
+        window.openCheckoutModal = function (prodId) {
             const prod = products.find(p => p.id === prodId);
             if (!prod) return;
 
@@ -1451,13 +1551,13 @@
             });
 
             document.getElementById('checkout-modal').classList.remove('hidden');
-        }
+        };
 
-        function closeCheckoutModal() {
+        window.closeCheckoutModal = function () {
             document.getElementById('checkout-modal').classList.add('hidden');
-        }
+        };
 
-        function processOrderAndWhatsApp(e) {
+        window.processOrderAndWhatsApp = async function (e) {
             e.preventDefault();
             if (!selectedCheckoutProduct) return;
 
@@ -1483,15 +1583,26 @@
                 productName: selectedCheckoutProduct.name,
                 price: selectedCheckoutProduct.price,
                 gdriveLink: selectedCheckoutProduct.gdrive,
-                status: "pending"
+                status: "pending",
+                createdAt: Date.now()
             };
 
-            orders.unshift(newOrder);
-            updateBadgesAndStats();
+            // Simpan permanen ke Cloud Database
+            if (useCloudStorage && currentUser && db) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', orderId), newOrder);
+                } catch (err) {
+                    console.error("Error simpan pesanan ke cloud:", err);
+                }
+            } else {
+                orders.unshift(newOrder);
+                updateBadgesAndStats();
+            }
+
             closeCheckoutModal();
             document.getElementById('checkout-form').reset();
 
-            showToast("Pesanan tercatat! Mengalihkan ke WhatsApp Admin...", "success");
+            showToast("Pesanan tersimpan! Mengalihkan ke WhatsApp Admin...", "success");
 
             const waText = `Halo Admin *Toko Pariono Digital* 👋\n\n` +
                 `Saya sudah melakukan pembayaran via *QRIS Toko Pariono* untuk pesanan berikut:\n\n` +
@@ -1504,7 +1615,7 @@
 
             const waUrl = `https://wa.me/${ADMIN_WA_NUMBER}?text=${encodeURIComponent(waText)}`;
             window.open(waUrl, '_blank');
-        }
+        };
 
         // =====================================================================
         // MENU ADMIN: KELOLA PESANAN & OTOMATISASI LINK GOOGLE DRIVE
@@ -1531,7 +1642,7 @@
             document.getElementById('stat-products').textContent = products.length;
         }
 
-        function renderAdminOrders() {
+        window.renderAdminOrders = function () {
             const tbody = document.getElementById('admin-orders-tbody');
             const filterStatus = document.getElementById('order-status-filter').value;
 
@@ -1620,16 +1731,16 @@
             document.getElementById('admin-order-page-num').textContent = `Hal ${adminOrderPage} / ${totalPages}`;
             document.getElementById('admin-order-prev-btn').disabled = adminOrderPage <= 1;
             document.getElementById('admin-order-next-btn').disabled = adminOrderPage >= totalPages;
-        }
+        };
 
-        function prevAdminOrderPage() {
+        window.prevAdminOrderPage = function () {
             if (adminOrderPage > 1) {
                 adminOrderPage--;
                 renderAdminOrders();
             }
-        }
+        };
 
-        function nextAdminOrderPage() {
+        window.nextAdminOrderPage = function () {
             const filterStatus = document.getElementById('order-status-filter').value;
             const totalItems = orders.filter(o => filterStatus === 'all' || o.status === filterStatus).length;
             const totalPages = Math.ceil(totalItems / adminOrderPerPage);
@@ -1637,27 +1748,41 @@
                 adminOrderPage++;
                 renderAdminOrders();
             }
-        }
+        };
 
-        function toggleOrderStatus(orderId) {
+        window.toggleOrderStatus = async function (orderId) {
             const ord = orders.find(o => o.id === orderId);
             if (!ord) return;
 
-            if (ord.status === 'pending') {
-                ord.status = 'paid';
-                const prod = products.find(p => p.id === ord.productId);
-                if (prod) ord.gdriveLink = prod.gdrive;
-                showToast(`Pembayaran ${ord.id} dikonfirmasi! Link Google Drive otomatis muncul.`, "success");
+            const newStatus = ord.status === 'pending' ? 'paid' : 'pending';
+            const prod = products.find(p => p.id === ord.productId);
+            const updatedGdrive = (newStatus === 'paid' && prod) ? prod.gdrive : ord.gdriveLink;
+
+            if (useCloudStorage && currentUser && db) {
+                try {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', orderId), {
+                        status: newStatus,
+                        gdriveLink: updatedGdrive
+                    });
+                } catch (err) {
+                    showToast("Gagal memperbarui status pesanan di cloud.", "error");
+                    return;
+                }
             } else {
-                ord.status = 'pending';
-                showToast(`Status ${ord.id} dikembalikan ke Menunggu Bayar.`, "info");
+                ord.status = newStatus;
+                ord.gdriveLink = updatedGdrive;
+                updateBadgesAndStats();
+                renderAdminOrders();
             }
 
-            updateBadgesAndStats();
-            renderAdminOrders();
-        }
+            if (newStatus === 'paid') {
+                showToast(`Pembayaran ${ord.id} dikonfirmasi! Link Google Drive otomatis muncul.`, "success");
+            } else {
+                showToast(`Status ${ord.id} dikembalikan ke Menunggu Bayar.`, "info");
+            }
+        };
 
-        function sendDriveToCustomerWa(orderId) {
+        window.sendDriveToCustomerWa = function (orderId) {
             const ord = orders.find(o => o.id === orderId);
             if (!ord) return;
 
@@ -1670,12 +1795,12 @@
 
             const url = `https://wa.me/${customerWa}?text=${encodeURIComponent(message)}`;
             window.open(url, '_blank');
-        }
+        };
 
         // =====================================================================
         // MENU ADMIN: UPLOAD FOTO DARI KOMPUTER & CRUD PRODUK + NEXT/PREV
         // =====================================================================
-        function handleImageUpload(event) {
+        window.handleImageUpload = function (event) {
             const file = event.target.files[0];
             if (!file) return;
 
@@ -1689,7 +1814,7 @@
                 const img = new Image();
                 img.onload = function () {
                     const canvas = document.createElement('canvas');
-                    const maxWidth = 800;
+                    const maxWidth = 720;
                     let width = img.width;
                     let height = img.height;
 
@@ -1703,19 +1828,19 @@
                     const ctx = canvas.getContext('2d');
                     ctx.drawImage(img, 0, 0, width, height);
 
-                    uploadedImageBase64 = canvas.toDataURL('image/jpeg', 0.82);
+                    uploadedImageBase64 = canvas.toDataURL('image/jpeg', 0.78);
 
                     document.getElementById('image-preview-el').src = uploadedImageBase64;
                     document.getElementById('image-preview-wrapper').classList.remove('hidden');
                     document.getElementById('image-upload-placeholder').classList.add('hidden');
-                    showToast("Gambar berhasil dimuat dari komputer!", "success");
+                    showToast("Gambar berhasil dimuat & siap disimpan permanen!", "success");
                 };
                 img.src = e.target.result;
             };
             reader.readAsDataURL(file);
-        }
+        };
 
-        function saveProduct(e) {
+        window.saveProduct = async function (e) {
             e.preventDefault();
 
             const id = document.getElementById('prod-id').value;
@@ -1732,42 +1857,67 @@
             }
 
             if (id) {
-                const idx = products.findIndex(p => p.id === id);
-                if (idx !== -1) {
-                    products[idx] = {
-                        ...products[idx],
-                        name,
-                        category,
-                        price,
-                        gdrive,
-                        demo,
-                        desc,
-                        image: uploadedImageBase64 || products[idx].image
-                    };
-                    showToast("Produk berhasil diperbarui!", "success");
+                const existing = products.find(p => p.id === id);
+                const updatedData = {
+                    ...existing,
+                    name,
+                    category,
+                    price,
+                    gdrive,
+                    demo,
+                    desc,
+                    image: uploadedImageBase64 || (existing ? existing.image : '')
+                };
+
+                if (useCloudStorage && currentUser && db) {
+                    try {
+                        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'products', id), updatedData);
+                    } catch (err) {
+                        showToast("Gagal memperbarui produk di cloud.", "error");
+                        return;
+                    }
+                } else {
+                    const idx = products.findIndex(p => p.id === id);
+                    if (idx !== -1) products[idx] = updatedData;
+                    renderAdminProducts();
+                    renderStoreProducts();
+                    updateBadgesAndStats();
                 }
+                showToast("Produk berhasil diperbarui & tersimpan permanen!", "success");
             } else {
+                const newId = "PRD-" + Math.floor(100 + Math.random() * 900);
                 const newProd = {
-                    id: "PRD-" + Math.floor(100 + Math.random() * 900),
+                    id: newId,
                     name,
                     category,
                     price,
                     image: uploadedImageBase64,
                     gdrive,
                     demo,
-                    desc
+                    desc,
+                    createdAt: Date.now()
                 };
-                products.unshift(newProd);
-                showToast("Produk baru berhasil ditambahkan ke katalog!", "success");
+
+                if (useCloudStorage && currentUser && db) {
+                    try {
+                        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'products', newId), newProd);
+                    } catch (err) {
+                        showToast("Gagal menyimpan produk ke cloud.", "error");
+                        return;
+                    }
+                } else {
+                    products.unshift(newProd);
+                    renderAdminProducts();
+                    renderStoreProducts();
+                    updateBadgesAndStats();
+                }
+                showToast("Produk baru tersimpan permanen & tampil di semua perangkat!", "success");
             }
 
             resetProductForm();
-            renderAdminProducts();
-            renderStoreProducts();
-            updateBadgesAndStats();
-        }
+        };
 
-        function editProduct(prodId) {
+        window.editProduct = function (prodId) {
             const prod = products.find(p => p.id === prodId);
             if (!prod) return;
 
@@ -1789,9 +1939,9 @@
             document.getElementById('cancel-edit-btn').classList.remove('hidden');
 
             document.getElementById('product-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
+        };
 
-        function resetProductForm() {
+        window.resetProductForm = function () {
             document.getElementById('product-form').reset();
             document.getElementById('prod-id').value = '';
             uploadedImageBase64 = '';
@@ -1800,17 +1950,26 @@
             document.getElementById('form-product-title').innerHTML = `<i class="fa-solid fa-plus-circle text-indigo-600 mr-1.5"></i> Tambah Produk Baru`;
             document.getElementById('save-prod-btn-text').textContent = "Simpan Produk ke Toko";
             document.getElementById('cancel-edit-btn').classList.add('hidden');
-        }
+        };
 
-        function deleteProduct(prodId) {
-            products = products.filter(p => p.id !== prodId);
-            showToast("Produk berhasil dihapus dari katalog.", "info");
-            renderAdminProducts();
-            renderStoreProducts();
-            updateBadgesAndStats();
-        }
+        window.deleteProduct = async function (prodId) {
+            if (useCloudStorage && currentUser && db) {
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'products', prodId));
+                } catch (err) {
+                    showToast("Gagal menghapus produk dari cloud.", "error");
+                    return;
+                }
+            } else {
+                products = products.filter(p => p.id !== prodId);
+                renderAdminProducts();
+                renderStoreProducts();
+                updateBadgesAndStats();
+            }
+            showToast("Produk berhasil dihapus secara permanen.", "info");
+        };
 
-        function renderAdminProducts() {
+        window.renderAdminProducts = function () {
             const listEl = document.getElementById('admin-products-list');
             const keyword = document.getElementById('admin-prod-search').value.toLowerCase().trim();
 
@@ -1861,16 +2020,16 @@
             document.getElementById('admin-prod-page-num').textContent = `Hal ${adminProdPage} / ${totalPages}`;
             document.getElementById('admin-prod-prev-btn').disabled = adminProdPage <= 1;
             document.getElementById('admin-prod-next-btn').disabled = adminProdPage >= totalPages;
-        }
+        };
 
-        function prevAdminProdPage() {
+        window.prevAdminProdPage = function () {
             if (adminProdPage > 1) {
                 adminProdPage--;
                 renderAdminProducts();
             }
-        }
+        };
 
-        function nextAdminProdPage() {
+        window.nextAdminProdPage = function () {
             const keyword = document.getElementById('admin-prod-search').value.toLowerCase().trim();
             const totalItems = products.filter(p => p.name.toLowerCase().includes(keyword) || p.category.toLowerCase().includes(keyword)).length;
             const totalPages = Math.ceil(totalItems / adminProdPerPage);
@@ -1878,7 +2037,7 @@
                 adminProdPage++;
                 renderAdminProducts();
             }
-        }
+        };
     </script>
 </body>
 </html>
