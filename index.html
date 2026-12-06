@@ -1,0 +1,1884 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1e1b4b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Pariono Digital">
+    <title>Toko Pariono Digital - Marketplace Aplikasi & Template Blogger Pro</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- QRCode.js untuk menampilkan QRIS resmi Toko Pariono secara tajam tanpa broken image -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#1e1b4b',
+                        },
+                        qris: {
+                            red: '#e11d48',
+                            dark: '#111827'
+                        }
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'float-delayed': 'float 6s ease-in-out 3s infinite',
+                        'gradient-x': 'gradientX 8s ease infinite',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'shimmer': 'shimmer 2.5s linear infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px) rotate(0deg)' },
+                            '50%': { transform: 'translateY(-12px) rotate(2deg)' },
+                        },
+                        gradientX: {
+                            '0%, 100%': { backgroundPosition: '0% 50%' },
+                            '50%': { backgroundPosition: '100% 50%' },
+                        },
+                        shimmer: {
+                            '0%': { transform: 'translateX(-100%)' },
+                            '100%': { transform: 'translateX(100%)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Animasi halus */
+        .fade-in {
+            animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Efek Gradien Bergerak untuk Hero & Header */
+        .animated-gradient {
+            background-size: 200% 200%;
+            animation: gradientX 10s ease infinite;
+        }
+        /* Safe Area PWA untuk Mobile Bottom Nav */
+        .pb-safe {
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased flex flex-col min-h-screen pb-20 md:pb-0">
+
+    <!-- Notifikasi Toast / Message Box (Pengganti alert) -->
+    <div id="toast-container" class="fixed top-20 right-4 sm:right-5 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- =====================================================================
+         BANNER INSTALL PWA (MUNCUL DI MOBILE / BROWSER PENDUKUNG)
+    ====================================================================== -->
+    <div id="pwa-install-bar" class="hidden bg-gradient-to-r from-indigo-950 via-indigo-900 to-slate-900 text-white px-4 py-2.5 text-xs border-b border-indigo-500/30 relative z-50">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-indigo-500/30 border border-indigo-400/40 flex items-center justify-center shrink-0 animate-pulse">
+                    <i class="fa-solid fa-mobile-screen text-indigo-300"></i>
+                </div>
+                <div>
+                    <p class="font-bold text-white leading-tight">Install Aplikasi Pariono Digital</p>
+                    <p class="text-[11px] text-indigo-200">Akses cepat katalog & pesanan langsung dari layar utama HP</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button onclick="triggerPwaInstall()" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-bold shadow-sm transition">
+                    Install App
+                </button>
+                <button onclick="dismissPwaBanner()" class="p-1.5 text-indigo-300 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         HEADER ELEGAN & ANIMATIF (GLASSMORPHISM + LIVE STATUS)
+    ====================================================================== -->
+    <header class="bg-white/85 backdrop-blur-xl border-b border-slate-200/80 sticky top-0 z-40 shadow-sm transition-all duration-300">
+        <!-- Garis Aksen Animasi Gradien di Paling Atas Header -->
+        <div class="h-1 w-full bg-gradient-to-r from-indigo-600 via-violet-500 to-rose-500 animated-gradient"></div>
+        
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[70px] flex items-center justify-between gap-4">
+            <!-- Logo Brand dengan Animasi Hover & Glow + Trigger 5x Klik untuk Munculkan Menu Admin -->
+            <div class="flex items-center gap-3 cursor-pointer group select-none" onclick="handleLogoTap()">
+                <div class="relative">
+                    <div class="absolute -inset-1 bg-gradient-to-r from-indigo-600 to-violet-600 rounded-2xl blur opacity-30 group-hover:opacity-70 transition duration-500"></div>
+                    <div class="relative w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-indigo-600 via-violet-600 to-indigo-800 flex items-center justify-center text-white font-bold text-xl shadow-md transform group-hover:scale-105 group-hover:rotate-3 transition-all duration-300">
+                        <i class="fa-solid fa-layer-group"></i>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-black text-lg sm:text-xl tracking-tight text-slate-900 leading-none">
+                            Pariono<span class="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">Digital</span>
+                        </h1>
+                        <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span> Online
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 font-medium mt-0.5">Aplikasi & Template Blogger Pro</p>
+                </div>
+            </div>
+
+            <!-- Menu Navigasi Tengah (Desktop) -->
+            <nav class="hidden md:flex items-center gap-1 bg-slate-100/80 p-1.5 rounded-2xl border border-slate-200/60">
+                <button onclick="switchView('store'); filterCategory('all')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-white hover:text-indigo-600 hover:shadow-sm transition">
+                    Beranda
+                </button>
+                <button onclick="switchView('store'); filterCategory('Aplikasi')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-white hover:text-indigo-600 hover:shadow-sm transition">
+                    Source Code Aplikasi
+                </button>
+                <button onclick="switchView('store'); filterCategory('Template Blogger Pro')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-white hover:text-indigo-600 hover:shadow-sm transition">
+                    Template Blogger Pro
+                </button>
+                <a href="#footer-menu" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-white hover:text-indigo-600 hover:shadow-sm transition">
+                    Cara Order
+                </a>
+            </nav>
+
+            <!-- Tombol Aksi Kanan (Katalog, Menu Admin Tersembunyi & Logout) -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="switchView('store')" id="nav-store-btn" class="hidden sm:flex px-3.5 py-2 rounded-xl text-sm font-semibold bg-indigo-50 text-indigo-700 transition items-center gap-2">
+                    <i class="fa-solid fa-store"></i>
+                    <span>Katalog</span>
+                </button>
+                
+                <!-- Hidden secara default, muncul setelah logo diklik 5 kali -->
+                <button onclick="openAdminAuth()" id="nav-admin-btn" class="hidden relative overflow-hidden px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 hover:bg-indigo-950 text-white shadow-md transition-all duration-300 items-center gap-2 group">
+                    <span class="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:animate-shimmer"></span>
+                    <i class="fa-solid fa-user-shield text-indigo-400"></i>
+                    <span>Menu Admin</span>
+                    <span id="pending-badge" class="hidden bg-rose-500 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full shadow animate-bounce">0</span>
+                </button>
+
+                <!-- Tombol Logout (Hanya muncul saat admin sudah login, hilang saat logout) -->
+                <button onclick="logoutAdmin()" id="nav-logout-btn" title="Logout & Sembunyikan Menu Admin" class="hidden px-3 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-md transition-all duration-300 items-center gap-1.5">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span class="hidden sm:inline">Logout</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- =====================================================================
+         HALAMAN 1: ETALASE TOKO (CUSTOMER VIEW)
+    ====================================================================== -->
+    <main id="store-view" class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 fade-in">
+        
+        <!-- Hero Banner Elegan & Hidup dengan Floating Cards -->
+        <div class="relative rounded-3xl bg-gradient-to-br from-slate-950 via-indigo-950 to-violet-950 animated-gradient text-white p-6 sm:p-10 mb-8 overflow-hidden shadow-2xl border border-indigo-500/20">
+            <!-- Dekorasi Cahaya Animasi -->
+            <div class="absolute right-0 top-0 w-80 h-80 bg-indigo-500/25 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none animate-pulse-slow"></div>
+            <div class="absolute left-1/3 bottom-0 w-64 h-64 bg-rose-500/15 rounded-full blur-3xl -mb-24 pointer-events-none"></div>
+
+            <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <!-- Kolom Kiri: Teks Utama -->
+                <div class="lg:col-span-7">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white/10 border border-white/15 text-indigo-200 mb-4 backdrop-blur-md">
+                        <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+                        <span>QRIS Otomatis & Pengiriman Google Drive Instan</span>
+                    </div>
+                    <h2 class="text-2xl sm:text-4xl lg:text-[42px] font-black tracking-tight mb-4 leading-[1.15]">
+                        Upgrade Bisnis Digital dengan <span class="bg-gradient-to-r from-indigo-300 via-sky-300 to-emerald-300 bg-clip-text text-transparent">Aplikasi & Template Pro</span>
+                    </h2>
+                    <p class="text-slate-300 text-sm sm:text-base mb-6 leading-relaxed max-w-xl">
+                        Koleksi Source Code Aplikasi siap pakai dan Template Blogger Pro SEO Fast. Scan QRIS <strong>Toko Pariono</strong>, konfirmasi via WhatsApp, link Google Drive langsung dikirim ke HP Anda!
+                    </p>
+                    <div class="flex flex-wrap gap-3">
+                        <a href="#katalog-section" class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-lg shadow-indigo-900/50 transition transform hover:-translate-y-0.5 flex items-center gap-2">
+                            <i class="fa-solid fa-rocket"></i> Jelajahi Produk
+                        </a>
+                        <a href="https://wa.me/6285210212740" target="_blank" class="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-semibold text-sm backdrop-blur-md transition flex items-center gap-2">
+                            <i class="fa-brands fa-whatsapp text-emerald-400 text-base"></i> Tanya Admin
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Kolom Kanan: Floating Preview Cards (Animasi Melayang) -->
+                <div class="hidden lg:flex lg:col-span-5 flex-col gap-3.5 relative">
+                    <div class="animate-float bg-white/10 backdrop-blur-md border border-white/15 p-4 rounded-2xl shadow-xl flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-white text-xl shrink-0 shadow">
+                            <i class="fa-solid fa-qrcode"></i>
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Pembayaran Resmi</span>
+                            <h4 class="font-bold text-white text-sm">QRIS Toko Pariono</h4>
+                            <p class="text-xs text-slate-300">NMID: ID1022204592714 • Support Semua E-Wallet</p>
+                        </div>
+                    </div>
+
+                    <div class="animate-float-delayed bg-white/10 backdrop-blur-md border border-white/15 p-4 rounded-2xl shadow-xl flex items-center gap-4 ml-6">
+                        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center text-white text-xl shrink-0 shadow">
+                            <i class="fa-brands fa-google-drive"></i>
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-sky-300">Akses File Permanen</span>
+                            <h4 class="font-bold text-white text-sm">Link Google Drive Otomatis</h4>
+                            <p class="text-xs text-slate-300">Full Source Code, XML Template & Panduan</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter Kategori & Pencarian -->
+        <div id="katalog-section" class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+            <!-- Tab Kategori -->
+            <div class="flex flex-wrap items-center gap-2" id="category-filters">
+                <button onclick="filterCategory('all')" data-cat="all" class="cat-btn active px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white transition">
+                    Semua Produk
+                </button>
+                <button onclick="filterCategory('Aplikasi')" data-cat="Aplikasi" class="cat-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+                    <i class="fa-solid fa-mobile-screen-button mr-1.5"></i>Aplikasi
+                </button>
+                <button onclick="filterCategory('Template Blogger Pro')" data-cat="Template Blogger Pro" class="cat-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+                    <i class="fa-brands fa-blogger-b mr-1.5"></i>Template Blogger Pro
+                </button>
+            </div>
+
+            <!-- Search & Pengaturan Tampilan per Halaman -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <div class="relative">
+                    <i class="fa-solid fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                    <input type="text" id="store-search" oninput="handleStoreSearch(this.value)" placeholder="Cari aplikasi / template..." class="w-full sm:w-64 pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                </div>
+                <select id="store-per-page" onchange="changeStorePerPage(this.value)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="6">Tampil: 6 / hal</option>
+                    <option value="9">Tampil: 9 / hal</option>
+                    <option value="12">Tampil: 12 / hal</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Grid Produk -->
+        <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 mb-8">
+            <!-- Card produk dirender via JavaScript -->
+        </div>
+
+        <!-- Pagination (Next & Prev) Halaman Utama -->
+        <div id="store-pagination" class="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white px-5 py-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs sm:text-sm text-slate-500" id="store-page-info">Menampilkan 0 - 0 dari 0 produk</p>
+            <div class="flex items-center gap-2">
+                <button onclick="prevStorePage()" id="store-prev-btn" class="px-4 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none transition flex items-center gap-2">
+                    <i class="fa-solid fa-chevron-left text-xs"></i> Prev
+                </button>
+                <div id="store-page-numbers" class="flex items-center gap-1"></div>
+                <button onclick="nextStorePage()" id="store-next-btn" class="px-4 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none transition flex items-center gap-2">
+                    Next <i class="fa-solid fa-chevron-right text-xs"></i>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- =====================================================================
+         HALAMAN 2: MENU ADMIN (DASHBOARD PENJUAL)
+    ====================================================================== -->
+    <main id="admin-view" class="hidden flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 fade-in">
+        
+        <!-- Header Dashboard Admin -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-6 rounded-3xl shadow-lg border border-indigo-500/20">
+            <div>
+                <div class="flex items-center gap-2 text-indigo-400 text-xs font-bold uppercase tracking-wider mb-1">
+                    <i class="fa-solid fa-shield-halved"></i> Panel Kontrol Toko Pariono
+                </div>
+                <h2 class="text-xl sm:text-2xl font-bold">Dashboard Admin & Pengiriman Produk</h2>
+                <p class="text-slate-400 text-xs sm:text-sm mt-1">Kelola katalog produk (upload gambar dari komputer) & kirim link Google Drive ke pembeli.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button onclick="switchAdminTab('orders')" id="tab-orders-btn" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow transition flex items-center gap-2">
+                    <i class="fa-solid fa-receipt"></i> Pesanan & Kirim Drive
+                    <span id="admin-order-count" class="bg-white/20 px-2 py-0.5 rounded-full text-xs">0</span>
+                </button>
+                <button onclick="switchAdminTab('products')" id="tab-products-btn" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition flex items-center gap-2">
+                    <i class="fa-solid fa-box-open"></i> Kelola Produk
+                </button>
+                <button onclick="logoutAdmin()" id="dashboard-logout-btn" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow transition flex items-center gap-2">
+                    <i class="fa-solid fa-right-from-bracket"></i> Logout & Hidden
+                </button>
+            </div>
+        </div>
+
+        <!-- TAB ADMIN 1: DAFTAR PESANAN & KIRIM LINK GOOGLE DRIVE -->
+        <section id="admin-orders-section" class="space-y-6">
+            <!-- Statistik Singkat -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500 uppercase">Menunggu Konfirmasi</p>
+                        <h3 class="text-2xl font-extrabold text-amber-600 mt-1" id="stat-pending">0</h3>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-clock"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500 uppercase">Lunas & Terkirim</p>
+                        <h3 class="text-2xl font-extrabold text-emerald-600 mt-1" id="stat-paid">0</h3>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500 uppercase">Total Produk Aktif</p>
+                        <h3 class="text-2xl font-extrabold text-indigo-600 mt-1" id="stat-products">0</h3>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-cubes"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filter & Pencarian Pesanan -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                    <div>
+                        <h3 class="font-bold text-lg text-slate-900">Antrean Pesanan Pelanggan</h3>
+                        <p class="text-xs text-slate-500">Klik <strong>"Konfirmasi Sudah Bayar"</strong> setelah cek mutasi QRIS, link Google Drive akan otomatis muncul & siap dikirim ke WA pelanggan.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <select id="order-status-filter" onchange="renderAdminOrders()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="all">Semua Status</option>
+                            <option value="pending">Menunggu Pembayaran</option>
+                            <option value="paid">Sudah Dibayar (Siap Kirim)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Tabel Pesanan Responsif -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-xs font-bold text-slate-500 uppercase bg-slate-50/80">
+                                <th class="py-3.5 px-4 rounded-tl-xl">ID & Waktu</th>
+                                <th class="py-3.5 px-4">Pelanggan (WA)</th>
+                                <th class="py-3.5 px-4">Produk Dibeli</th>
+                                <th class="py-3.5 px-4">Status Pembayaran</th>
+                                <th class="py-3.5 px-4">Link Google Drive</th>
+                                <th class="py-3.5 px-4 rounded-tr-xl text-right">Aksi Admin</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-orders-tbody" class="divide-y divide-slate-100 text-sm">
+                            <!-- Baris pesanan dirender via JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination (Next & Prev) Pesanan Admin -->
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-4 mt-5 pt-4 border-t border-slate-100">
+                    <p class="text-xs text-slate-500" id="admin-order-page-info">Menampilkan 0 - 0 dari 0 pesanan</p>
+                    <div class="flex items-center gap-2">
+                        <button onclick="prevAdminOrderPage()" id="admin-order-prev-btn" class="px-3.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none transition">
+                            <i class="fa-solid fa-chevron-left mr-1"></i> Prev
+                        </button>
+                        <span id="admin-order-page-num" class="text-xs font-bold px-2.5 py-1 bg-slate-100 rounded-lg text-slate-700">Hal 1</span>
+                        <button onclick="nextAdminOrderPage()" id="admin-order-next-btn" class="px-3.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none transition">
+                            Next <i class="fa-solid fa-chevron-right ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB ADMIN 2: KELOLA PRODUK & UPLOAD GAMBAR DARI KOMPUTER -->
+        <section id="admin-products-section" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Form Tambah / Edit Produk (Kiri - 5 Kolom) -->
+                <div class="lg:col-span-5 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm h-fit">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-bold text-lg text-slate-900" id="form-product-title">
+                            <i class="fa-solid fa-plus-circle text-indigo-600 mr-1.5"></i> Tambah Produk Baru
+                        </h3>
+                        <button type="button" onclick="resetProductForm()" id="cancel-edit-btn" class="hidden text-xs font-semibold text-rose-600 hover:underline">
+                            Batal Edit
+                        </button>
+                    </div>
+
+                    <form id="product-form" onsubmit="saveProduct(event)" class="space-y-4">
+                        <input type="hidden" id="prod-id">
+                        
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nama Aplikasi / Template *</label>
+                            <input type="text" id="prod-name" required placeholder="Contoh: Aplikasi Kasir POS Pro v3" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Kategori *</label>
+                                <select id="prod-category" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                                    <option value="Aplikasi">Aplikasi</option>
+                                    <option value="Template Blogger Pro">Template Blogger Pro</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Harga (Rp) *</label>
+                                <input type="number" id="prod-price" required min="1000" step="500" placeholder="75000" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                            </div>
+                        </div>
+
+                        <!-- Upload Gambar Langsung Dari Komputer (File Input) -->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Foto Produk (Upload dari Komputer) *</label>
+                            <div class="border-2 border-dashed border-slate-300 hover:border-indigo-500 rounded-2xl p-4 text-center transition bg-slate-50/60 relative cursor-pointer" onclick="document.getElementById('prod-image-file').click()">
+                                <input type="file" id="prod-image-file" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                                
+                                <!-- Preview Foto -->
+                                <div id="image-preview-wrapper" class="hidden mb-2">
+                                    <img id="image-preview-el" src="" alt="Preview" class="max-h-40 mx-auto rounded-xl object-cover shadow-sm border border-slate-200">
+                                    <p class="text-[11px] text-indigo-600 font-semibold mt-2"><i class="fa-solid fa-rotate mr-1"></i> Klik area ini untuk ganti gambar dari komputer</p>
+                                </div>
+
+                                <!-- Placeholder Upload -->
+                                <div id="image-upload-placeholder" class="py-3">
+                                    <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto mb-2">
+                                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                                    </div>
+                                    <p class="text-sm font-semibold text-slate-700">Pilih File Gambar dari Komputer</p>
+                                    <p class="text-xs text-slate-400 mt-0.5">Format JPG, PNG, WEBP (Otomatis dikompres)</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">
+                                <i class="fa-brands fa-google-drive text-sky-600 mr-1"></i> Link Google Drive File Produk *
+                            </label>
+                            <input type="url" id="prod-gdrive" required placeholder="https://drive.google.com/file/d/..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                            <p class="text-[11px] text-slate-400 mt-1">Link ini otomatis muncul di pesanan saat pembeli sudah bayar.</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Link Demo / Preview (Opsional)</label>
+                            <input type="url" id="prod-demo" placeholder="https://demo-template-anda.blogspot.com" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Deskripsi & Fitur Unggulan *</label>
+                            <textarea id="prod-desc" rows="3" required placeholder="Jelaskan fitur utama aplikasi atau template blogger pro ini..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"></textarea>
+                        </div>
+
+                        <button type="submit" class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-md shadow-indigo-200 transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i> <span id="save-prod-btn-text">Simpan Produk ke Toko</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Daftar Produk Admin + Next/Prev (Kanan - 7 Kolom) -->
+                <div class="lg:col-span-7 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                            <h3 class="font-bold text-lg text-slate-900">Daftar Produk di Katalog</h3>
+                            <input type="text" id="admin-prod-search" oninput="renderAdminProducts()" placeholder="Cari produk..." class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+
+                        <div id="admin-products-list" class="space-y-3">
+                            <!-- Item produk admin dirender via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Pagination (Next & Prev) Daftar Produk di Menu Admin -->
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 pt-4 border-t border-slate-100">
+                        <p class="text-xs text-slate-500" id="admin-prod-page-info">Menampilkan 0 - 0 dari 0 produk</p>
+                        <div class="flex items-center gap-2">
+                            <button onclick="prevAdminProdPage()" id="admin-prod-prev-btn" class="px-3.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none transition">
+                                <i class="fa-solid fa-chevron-left mr-1"></i> Prev
+                            </button>
+                            <span id="admin-prod-page-num" class="text-xs font-bold px-2.5 py-1 bg-slate-100 rounded-lg text-slate-700">Hal 1</span>
+                            <button onclick="nextAdminProdPage()" id="admin-prod-next-btn" class="px-3.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none transition">
+                                Next <i class="fa-solid fa-chevron-right ml-1"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- =====================================================================
+         MENU FOOTER LENGKAP (BRAND, NAVIGASI KATEGORI, PANDUAN, KONTAK)
+    ====================================================================== -->
+    <footer id="footer-menu" class="bg-slate-900 text-slate-300 border-t border-slate-800 mt-14">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                
+                <!-- Kolom 1: Brand & Tentang -->
+                <div class="space-y-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white font-bold text-lg shadow">
+                            <i class="fa-solid fa-layer-group"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-extrabold text-lg text-white leading-none">Pariono<span class="text-indigo-400">Digital</span></h3>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Software & Blogger Pro Store</p>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Penyedia source code aplikasi bisnis siap pakai dan template Blogger Pro berkecepatan tinggi. Transaksi aman dengan QRIS Nasional dan pengiriman instan via Google Drive.
+                    </p>
+                    <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">
+                        <i class="fa-solid fa-qrcode text-rose-400"></i>
+                        <span>NMID: <strong class="text-white font-mono">ID1022204592714</strong></span>
+                    </div>
+                </div>
+
+                <!-- Kolom 2: Menu Kategori Produk -->
+                <div>
+                    <h4 class="text-sm font-bold text-white uppercase tracking-wider mb-4">Menu Kategori</h4>
+                    <ul class="space-y-2.5 text-xs">
+                        <li>
+                            <button onclick="switchView('store'); filterCategory('all'); window.scrollTo({top: 0, behavior: 'smooth'})" class="hover:text-indigo-400 transition flex items-center gap-2">
+                                <i class="fa-solid fa-chevron-right text-[10px] text-indigo-500"></i> Semua Katalog Produk
+                            </button>
+                        </li>
+                        <li>
+                            <button onclick="switchView('store'); filterCategory('Aplikasi'); window.scrollTo({top: 300, behavior: 'smooth'})" class="hover:text-indigo-400 transition flex items-center gap-2">
+                                <i class="fa-solid fa-chevron-right text-[10px] text-indigo-500"></i> Source Code Aplikasi Web
+                            </button>
+                        </li>
+                        <li>
+                            <button onclick="switchView('store'); filterCategory('Template Blogger Pro'); window.scrollTo({top: 300, behavior: 'smooth'})" class="hover:text-indigo-400 transition flex items-center gap-2">
+                                <i class="fa-solid fa-chevron-right text-[10px] text-indigo-500"></i> Template Blogger Pro SEO
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Kolom 3: Cara Pemesanan -->
+                <div>
+                    <h4 class="text-sm font-bold text-white uppercase tracking-wider mb-4">Alur Pembelian</h4>
+                    <ul class="space-y-2.5 text-xs text-slate-400">
+                        <li class="flex items-start gap-2.5">
+                            <span class="w-5 h-5 rounded-full bg-indigo-500/20 text-indigo-400 font-bold flex items-center justify-center shrink-0 text-[10px]">1</span>
+                            <span>Pilih Aplikasi atau Template Blogger Pro yang Anda butuhkan.</span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <span class="w-5 h-5 rounded-full bg-indigo-500/20 text-indigo-400 font-bold flex items-center justify-center shrink-0 text-[10px]">2</span>
+                            <span>Scan <strong>QRIS Toko Pariono</strong> menggunakan E-Wallet atau M-Banking.</span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <span class="w-5 h-5 rounded-full bg-indigo-500/20 text-indigo-400 font-bold flex items-center justify-center shrink-0 text-[10px]">3</span>
+                            <span>Konfirmasi ke WA Admin & terima <strong>Link Google Drive</strong> instan.</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Kolom 4: Layanan Pelanggan & PWA -->
+                <div>
+                    <h4 class="text-sm font-bold text-white uppercase tracking-wider mb-4">Hubungi Kami</h4>
+                    <div class="space-y-3 text-xs">
+                        <a href="https://wa.me/6285210212740" target="_blank" class="flex items-center gap-3 p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 hover:bg-emerald-500/20 text-emerald-300 transition">
+                            <i class="fa-brands fa-whatsapp text-2xl text-emerald-400"></i>
+                            <div>
+                                <span class="block text-[10px] text-emerald-200/70">WhatsApp Konfirmasi & Support</span>
+                                <strong class="text-sm text-white">0852-1021-2740</strong>
+                            </div>
+                        </a>
+                        <button onclick="showPwaGuideModal()" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold border border-slate-700 transition">
+                            <i class="fa-solid fa-mobile-screen-button text-indigo-400"></i> Pasang Versi Aplikasi (PWA)
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Copyright Bawah -->
+            <div class="border-t border-slate-800/80 mt-10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+                <p>&copy; 2026 <strong class="text-slate-300">Toko Pariono Digital</strong>. Hak Cipta Dilindungi.</p>
+                <div class="flex items-center gap-4">
+                    <span>QRIS GPN Nasional</span>
+                    <span>•</span>
+                    <span>Google Drive Delivery</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- =====================================================================
+         BOTTOM NAVIGATION BAR (TAMPILAN MOBILE VERSI PWA)
+    ====================================================================== -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-lg border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] pb-safe">
+        <div id="pwa-bottom-grid" class="grid grid-cols-3 h-16">
+            <button onclick="switchView('store'); filterCategory('all'); window.scrollTo({top:0, behavior:'smooth'})" id="pwa-nav-home" class="pwa-tab flex flex-col items-center justify-center gap-1 text-indigo-600 font-bold transition">
+                <i class="fa-solid fa-house text-lg"></i>
+                <span class="text-[10px]">Beranda</span>
+            </button>
+            <button onclick="switchView('store'); filterCategory('Aplikasi'); document.getElementById('katalog-section').scrollIntoView({behavior:'smooth'})" id="pwa-nav-app" class="pwa-tab flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-indigo-600 font-medium transition">
+                <i class="fa-solid fa-mobile-screen-button text-lg"></i>
+                <span class="text-[10px]">Aplikasi</span>
+            </button>
+            <button onclick="switchView('store'); filterCategory('Template Blogger Pro'); document.getElementById('katalog-section').scrollIntoView({behavior:'smooth'})" id="pwa-nav-tpl" class="pwa-tab flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-indigo-600 font-medium transition">
+                <i class="fa-brands fa-blogger-b text-lg"></i>
+                <span class="text-[10px]">Template</span>
+            </button>
+            <!-- Tab Admin di Mobile PWA (Hidden secara default, muncul setelah logo diklik 5x) -->
+            <button onclick="openAdminAuth()" id="pwa-nav-admin" class="hidden pwa-tab relative flex-col items-center justify-center gap-1 text-slate-500 hover:text-indigo-600 font-medium transition">
+                <div class="relative">
+                    <i class="fa-solid fa-user-shield text-lg"></i>
+                    <span id="pwa-pending-badge" class="hidden absolute -top-1 -right-2.5 bg-rose-500 text-white text-[9px] font-extrabold px-1.5 rounded-full">0</span>
+                </div>
+                <span class="text-[10px]">Admin</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- =====================================================================
+         MODAL CHECKOUT & PEMBAYARAN QRIS TOKO PARIONO
+    ====================================================================== -->
+    <div id="checkout-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden my-auto fade-in border border-slate-200">
+            
+            <!-- Header Modal -->
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-qrcode text-rose-400"></i>
+                    <h3 class="font-bold text-base sm:text-lg">Checkout & Pembayaran QRIS</h3>
+                </div>
+                <button onclick="closeCheckoutModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5 max-h-[85vh] overflow-y-auto">
+                <!-- Ringkasan Produk -->
+                <div class="flex items-center gap-4 p-3.5 bg-indigo-50/70 border border-indigo-100 rounded-2xl">
+                    <img id="modal-prod-img" src="" alt="Produk" class="w-16 h-16 rounded-xl object-cover bg-white border border-slate-200 shrink-0">
+                    <div class="min-w-0 flex-grow">
+                        <span id="modal-prod-cat" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700">Kategori</span>
+                        <h4 id="modal-prod-name" class="font-bold text-slate-900 text-sm sm:text-base truncate mt-0.5">Nama Produk</h4>
+                        <p id="modal-prod-price" class="font-extrabold text-indigo-600 text-base sm:text-lg">Rp 0</p>
+                    </div>
+                </div>
+
+                <!-- Kartu QRIS Resmi Toko Pariono -->
+                <div class="relative bg-white border-2 border-slate-200 rounded-2xl p-4 text-center shadow-sm overflow-hidden">
+                    <div class="absolute top-0 left-0 w-16 h-16 bg-rose-600 -translate-x-8 -translate-y-8 rotate-45"></div>
+                    <div class="absolute bottom-0 right-0 w-20 h-20 bg-rose-600 translate-x-10 translate-y-10 rotate-45"></div>
+
+                    <div class="flex items-center justify-between mb-2 relative z-10 px-1">
+                        <div class="text-left">
+                            <span class="font-black text-slate-900 tracking-tighter text-lg">QRIS</span>
+                            <span class="block text-[9px] text-slate-500 leading-none">QR Code Standar Pembayaran Nasional</span>
+                        </div>
+                        <span class="px-2 py-0.5 bg-rose-50 text-rose-700 border border-rose-200 rounded text-[10px] font-bold">GPN</span>
+                    </div>
+
+                    <div class="my-2">
+                        <h5 class="font-extrabold text-slate-900 text-base">Toko Pariono</h5>
+                        <p class="text-[11px] font-mono text-slate-500">NMID : ID1022204592714 • A01</p>
+                    </div>
+
+                    <div class="bg-white p-3 rounded-xl border border-slate-200 inline-block shadow-inner my-1 relative z-10">
+                        <div id="qris-canvas-container" class="flex items-center justify-center"></div>
+                    </div>
+
+                    <p class="text-[11px] font-bold text-slate-700 mt-1">SATU QRIS UNTUK SEMUA</p>
+                    <p class="text-[10px] text-slate-400">Scan menggunakan DANA, OVO, GoPay, ShopeePay, BCA, BRI, Mandiri, dll.</p>
+                </div>
+
+                <!-- Form Data Pemesan -->
+                <form id="checkout-form" onsubmit="processOrderAndWhatsApp(event)" class="space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nama Lengkap Anda *</label>
+                        <input type="text" id="buyer-name" required placeholder="Masukkan nama Anda" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nomor WhatsApp Penerima File *</label>
+                        <input type="tel" id="buyer-wa" required placeholder="Contoh: 081234567890" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                        <p class="text-[11px] text-slate-500 mt-1">Link Google Drive produk akan dikirimkan ke nomor WA ini oleh admin.</p>
+                    </div>
+
+                    <div class="pt-2">
+                        <button type="submit" class="w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg shadow-emerald-200 transition flex items-center justify-center gap-2 text-sm sm:text-base">
+                            <i class="fa-brands fa-whatsapp text-xl"></i>
+                            <span>Sudah Bayar & Konfirmasi ke WA Admin</span>
+                        </button>
+                        <p class="text-center text-[11px] text-slate-400 mt-2">
+                            Otomatis terhubung ke WhatsApp Admin: <strong>0852-1021-2740</strong>
+                        </p>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL DETAIL PRODUK (PREVIEW LENGKAP)
+    ====================================================================== -->
+    <div id="detail-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl overflow-hidden my-auto fade-in border border-slate-200">
+            <div class="relative">
+                <img id="detail-img" src="" alt="Preview Produk" class="w-full h-56 sm:h-72 object-cover bg-slate-100">
+                <button onclick="closeDetailModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-900/70 hover:bg-slate-900 text-white flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <span id="detail-cat" class="absolute bottom-4 left-4 px-3 py-1 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow">Kategori</span>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <h3 id="detail-name" class="text-xl sm:text-2xl font-extrabold text-slate-900">Judul Produk</h3>
+                    <span id="detail-price" class="text-xl sm:text-2xl font-extrabold text-indigo-600">Rp 0</span>
+                </div>
+                <p id="detail-desc" class="text-slate-600 text-sm leading-relaxed whitespace-pre-line">Deskripsi lengkap produk...</p>
+                <div class="flex flex-wrap items-center gap-3 pt-4 border-t border-slate-100">
+                    <a id="detail-demo-btn" href="#" target="_blank" class="hidden px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-eye"></i> Lihat Live Demo
+                    </a>
+                    <button id="detail-buy-btn" class="flex-grow py-3 px-5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-md shadow-indigo-200 transition flex items-center justify-center gap-2 text-sm">
+                        <i class="fa-solid fa-cart-shopping"></i> Beli Sekarang via QRIS
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL PANDUAN INSTALL PWA MOBILE
+    ====================================================================== -->
+    <div id="pwa-guide-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl fade-in border border-slate-200">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-mobile-screen-button"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-base">Install Aplikasi PWA</h3>
+                        <p class="text-xs text-slate-500">Pasang di Layar Utama HP Anda</p>
+                    </div>
+                </div>
+                <button onclick="closePwaGuideModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="space-y-3 text-xs text-slate-600 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
+                <p><strong class="text-slate-900"><i class="fa-brands fa-android text-emerald-600 mr-1"></i> Pengguna Android (Chrome):</strong><br>Ketuk ikon <strong>Titik Tiga (⋮)</strong> di pojok kanan atas browser, lalu pilih <strong>"Tambahkan ke Layar Utama"</strong> atau <strong>"Install Aplikasi"</strong>.</p>
+                <hr class="border-slate-200">
+                <p><strong class="text-slate-900"><i class="fa-brands fa-apple text-slate-800 mr-1"></i> Pengguna iPhone (Safari):</strong><br>Ketuk tombol <strong>Bagikan (Share)</strong> di bagian bawah layar, gulir ke bawah, lalu pilih <strong>"Tambah ke Layar Utama" (Add to Home Screen)</strong>.</p>
+            </div>
+            <button onclick="closePwaGuideModal()" class="w-full mt-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition">
+                Mengerti
+            </button>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL PIN ADMIN (KEAMANAN AKSES MENU ADMIN)
+    ====================================================================== -->
+    <div id="admin-pin-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl fade-in text-center border border-slate-200">
+            <div class="w-14 h-14 rounded-2xl bg-slate-900 text-white flex items-center justify-center text-2xl mx-auto mb-4 shadow-md">
+                <i class="fa-solid fa-lock"></i>
+            </div>
+            <h3 class="text-lg font-extrabold text-slate-900">Akses Menu Admin</h3>
+            <p class="text-xs text-slate-500 mt-1 mb-4">Masukkan PIN Admin Toko Pariono untuk mengelola produk & pesanan.<br><span class="text-indigo-600 font-semibold">(PIN Default: 1234)</span></p>
+            <form onsubmit="verifyAdminPin(event)" class="space-y-3">
+                <input type="password" id="admin-pin-input" maxlength="8" required placeholder="••••" class="w-full text-center tracking-[0.5em] font-bold text-xl py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeAdminPinModal()" class="w-1/2 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">Batal</button>
+                    <button type="submit" class="w-1/2 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold">Masuk</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         JAVASCRIPT LOGIC (STATE, PWA MANIFEST, QRIS, UPLOAD GAMBAR, WA)
+    ====================================================================== -->
+    <script>
+        // Nomor WA Admin sesuai permintaan user
+        const ADMIN_WA_NUMBER = "6285210212740";
+        const ADMIN_PIN = "1234";
+        let isAdminAuthenticated = false;
+        let isAdminMenuUnlocked = false;
+        let logoTapCount = 0;
+        let logoTapTimer = null;
+        let deferredPrompt = null;
+
+        // =====================================================================
+        // LOGIKA RAHASIA: KLIK LOGO 5 KALI UNTUK MEMUNCULKAN MENU ADMIN
+        // =====================================================================
+        function handleLogoTap() {
+            switchView('store');
+
+            if (isAdminMenuUnlocked) return;
+
+            logoTapCount++;
+            clearTimeout(logoTapTimer);
+
+            if (logoTapCount >= 5) {
+                logoTapCount = 0;
+                unlockAdminMenu();
+            } else {
+                // Reset hitungan jika jeda klik lebih dari 2 detik
+                logoTapTimer = setTimeout(() => {
+                    logoTapCount = 0;
+                }, 2000);
+            }
+        }
+
+        function unlockAdminMenu() {
+            isAdminMenuUnlocked = true;
+
+            // Tampilkan tombol Menu Admin di Header Desktop/Mobile
+            const navAdminBtn = document.getElementById('nav-admin-btn');
+            navAdminBtn.classList.remove('hidden');
+            navAdminBtn.classList.add('flex');
+
+            // Tampilkan tab Admin di Bottom Navigation Bar Mobile (PWA)
+            const pwaGrid = document.getElementById('pwa-bottom-grid');
+            const pwaAdminTab = document.getElementById('pwa-nav-admin');
+            pwaGrid.classList.remove('grid-cols-3');
+            pwaGrid.classList.add('grid-cols-4');
+            pwaAdminTab.classList.remove('hidden');
+            pwaAdminTab.classList.add('flex');
+
+            showToast("Akses Menu Admin telah dimunculkan!", "info");
+        }
+
+        function logoutAdmin() {
+            isAdminAuthenticated = false;
+            isAdminMenuUnlocked = false;
+            logoTapCount = 0;
+
+            // Sembunyikan kembali tombol Menu Admin & tombol Logout di Header
+            const navAdminBtn = document.getElementById('nav-admin-btn');
+            navAdminBtn.classList.add('hidden');
+            navAdminBtn.classList.remove('flex');
+
+            const navLogoutBtn = document.getElementById('nav-logout-btn');
+            navLogoutBtn.classList.add('hidden');
+            navLogoutBtn.classList.remove('flex');
+
+            // Sembunyikan tab Admin di Bottom Navigation Bar Mobile (PWA)
+            const pwaGrid = document.getElementById('pwa-bottom-grid');
+            const pwaAdminTab = document.getElementById('pwa-nav-admin');
+            pwaGrid.classList.remove('grid-cols-4');
+            pwaGrid.classList.add('grid-cols-3');
+            pwaAdminTab.classList.add('hidden');
+            pwaAdminTab.classList.remove('flex');
+
+            // Kembalikan tampilan ke halaman utama toko
+            switchView('store');
+            showToast("Admin berhasil logout. Menu Admin disembunyikan kembali.", "info");
+        }
+
+        // =====================================================================
+        // INISIALISASI PWA MANIFEST DINAMIS (AGAR SIAP DIINSTALL DI HP)
+        // =====================================================================
+        (function setupPwaManifest() {
+            const manifest = {
+                name: "Toko Pariono Digital",
+                short_name: "ParionoDigital",
+                description: "Marketplace Aplikasi & Template Blogger Pro - Pembayaran QRIS & Google Drive Instan",
+                start_url: ".",
+                display: "standalone",
+                background_color: "#f8fafc",
+                theme_color: "#1e1b4b",
+                icons: [
+                    {
+                        src: "https://placehold.co/192x192/4f46e5/ffffff.png?text=PD",
+                        sizes: "192x192",
+                        type: "image/png"
+                    },
+                    {
+                        src: "https://placehold.co/512x512/4f46e5/ffffff.png?text=PD",
+                        sizes: "512x512",
+                        type: "image/png"
+                    }
+                ]
+            };
+            const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+            const manifestUrl = URL.createObjectURL(blob);
+            const link = document.createElement('link');
+            link.rel = 'manifest';
+            link.href = manifestUrl;
+            document.head.appendChild(link);
+        })();
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('pwa-install-bar').classList.remove('hidden');
+        });
+
+        function triggerPwaInstall() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then(() => {
+                    deferredPrompt = null;
+                    document.getElementById('pwa-install-bar').classList.add('hidden');
+                });
+            } else {
+                showPwaGuideModal();
+            }
+        }
+
+        function dismissPwaBanner() {
+            document.getElementById('pwa-install-bar').classList.add('hidden');
+        }
+
+        function showPwaGuideModal() {
+            document.getElementById('pwa-guide-modal').classList.remove('hidden');
+        }
+
+        function closePwaGuideModal() {
+            document.getElementById('pwa-guide-modal').classList.add('hidden');
+        }
+
+        // Data Awal Produk (Contoh Aplikasi & Template Blogger Pro)
+        let products = [
+            {
+                id: "PRD-001",
+                name: "Aplikasi Kasir POS & Inventory UMKM Pro",
+                category: "Aplikasi",
+                price: 85000,
+                image: "https://placehold.co/600x400/4f46e5/ffffff?text=Aplikasi+Kasir+POS+Pro",
+                gdrive: "https://drive.google.com/drive/folders/1ContohLinkAplikasiKasirPOSPro",
+                demo: "https://example.com",
+                desc: "Aplikasi kasir berbasis web lengkap dengan cetak struk thermal Bluetooth, manajemen stok barang, laporan laba rugi harian/bulanan, dan multi-kasir. Full source code siap pakai."
+            },
+            {
+                id: "PRD-002",
+                name: "Template Blogger Pro - Berita & Majalah SEO Fast",
+                category: "Template Blogger Pro",
+                price: 50000,
+                image: "https://placehold.co/600x400/0f172a/ffffff?text=Template+Blogger+Berita+SEO",
+                gdrive: "https://drive.google.com/file/d/1ContohTemplateBloggerBeritaPro/view",
+                demo: "https://example.com",
+                desc: "Template Blogger premium super cepat (PageSpeed 99/100), struktur Schema JSON-LD otomatis, slot iklan AdSense high CTR, dark mode, dan desain responsif modern."
+            },
+            {
+                id: "PRD-003",
+                name: "Aplikasi Undangan Digital Pernikahan & RSVP WA",
+                category: "Aplikasi",
+                price: 95000,
+                image: "https://placehold.co/600x400/db2777/ffffff?text=Aplikasi+Undangan+Digital",
+                gdrive: "https://drive.google.com/drive/folders/1ContohAplikasiUndanganDigital",
+                demo: "https://example.com",
+                desc: "Platform pembuatan undangan pernikahan digital otomatis dengan 15 tema elegan, musik latar, hitung mundur acara, galeri foto, dan konfirmasi kehadiran langsung ke WhatsApp."
+            },
+            {
+                id: "PRD-004",
+                name: "Template Blogger Pro - Toko Online & Katalog WA",
+                category: "Template Blogger Pro",
+                price: 60000,
+                image: "https://placehold.co/600x400/059669/ffffff?text=Template+Blogger+Toko+Online",
+                gdrive: "https://drive.google.com/file/d/1ContohTemplateBloggerTokoWA/view",
+                demo: "https://example.com",
+                desc: "Ubah blogspot menjadi toko online profesional dengan keranjang belanja otomatis, hitung ongkir, dan checkout langsung terhubung ke WhatsApp penjual."
+            },
+            {
+                id: "PRD-005",
+                name: "Aplikasi Manajemen Sekolah & SPP Siswa",
+                category: "Aplikasi",
+                price: 120000,
+                image: "https://placehold.co/600x400/2563eb/ffffff?text=Aplikasi+SPP+%26+Sekolah",
+                gdrive: "https://drive.google.com/drive/folders/1ContohAplikasiSPPSekolah",
+                demo: "https://example.com",
+                desc: "Sistem informasi administrasi sekolah meliputi pembayaran SPP siswa, absensi digital, data guru, dan notifikasi tagihan otomatis ke orang tua."
+            },
+            {
+                id: "PRD-006",
+                name: "Template Blogger Pro - Landing Page Jasa & Produk",
+                category: "Template Blogger Pro",
+                price: 45000,
+                image: "https://placehold.co/600x400/7c3aed/ffffff?text=Template+Landing+Page+Pro",
+                gdrive: "https://drive.google.com/file/d/1ContohTemplateLandingPagePro/view",
+                demo: "https://example.com",
+                desc: "Template Blogger khusus landing page penjualan produk digital atau jasa. Dilengkapi tabel harga, testimoni slider, FAQ akordeon, dan tombol CTA melayang."
+            },
+            {
+                id: "PRD-007",
+                name: "Aplikasi Sistem Antrean Klinik & Puskesmas",
+                category: "Aplikasi",
+                price: 110000,
+                image: "https://placehold.co/600x400/0891b2/ffffff?text=Aplikasi+Antrean+Klinik",
+                gdrive: "https://drive.google.com/drive/folders/1ContohAplikasiAntreanKlinik",
+                demo: "https://example.com",
+                desc: "Aplikasi antrean pasien dengan pemanggilan suara otomatis (Text-to-Speech Bahasa Indonesia), layar monitor ruang tunggu, dan cetak nomor antrean."
+            }
+        ];
+
+        // Data Pesanan Pelanggan
+        let orders = [
+            {
+                id: "ORD-8821",
+                date: "06 Des 2026, 07:15",
+                buyerName: "Budi Santoso",
+                buyerWa: "081234567890",
+                productId: "PRD-002",
+                productName: "Template Blogger Pro - Berita & Majalah SEO Fast",
+                price: 50000,
+                gdriveLink: "https://drive.google.com/file/d/1ContohTemplateBloggerBeritaPro/view",
+                status: "paid"
+            },
+            {
+                id: "ORD-8822",
+                date: "06 Des 2026, 07:25",
+                buyerName: "Siti Aminah",
+                buyerWa: "085711223344",
+                productId: "PRD-001",
+                productName: "Aplikasi Kasir POS & Inventory UMKM Pro",
+                price: 85000,
+                gdriveLink: "https://drive.google.com/drive/folders/1ContohLinkAplikasiKasirPOSPro",
+                status: "pending"
+            }
+        ];
+
+        // State Filter & Pagination Halaman Utama
+        let storeState = {
+            category: 'all',
+            search: '',
+            currentPage: 1,
+            perPage: 6
+        };
+
+        // State Pagination Menu Admin
+        let adminOrderPage = 1;
+        const adminOrderPerPage = 5;
+
+        let adminProdPage = 1;
+        const adminProdPerPage = 4;
+
+        let uploadedImageBase64 = "";
+        let selectedCheckoutProduct = null;
+
+        // =====================================================================
+        // INISIALISASI HALAMAN
+        // =====================================================================
+        window.onload = function () {
+            renderStoreProducts();
+            updateBadgesAndStats();
+        };
+
+        // =====================================================================
+        // NOTIFIKASI TOAST (PENGGANTI ALERT)
+        // =====================================================================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-slate-900 text-white border-emerald-500',
+                error: 'bg-rose-600 text-white border-rose-800',
+                info: 'bg-indigo-600 text-white border-indigo-800'
+            };
+            const icons = {
+                success: 'fa-circle-check text-emerald-400',
+                error: 'fa-triangle-exclamation text-white',
+                info: 'fa-circle-info text-indigo-200'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl border-l-4 ${colors[type]} text-sm font-medium fade-in`;
+            toast.innerHTML = `
+                <i class="fa-solid ${icons[type]} text-base"></i>
+                <span class="flex-grow">${message}</span>
+            `;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-6px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 3500);
+        }
+
+        function formatRupiah(angka) {
+            return 'Rp ' + Number(angka).toLocaleString('id-ID');
+        }
+
+        function formatWaNumber(phone) {
+            let clean = phone.replace(/\D/g, '');
+            if (clean.startsWith('0')) {
+                clean = '62' + clean.substring(1);
+            } else if (!clean.startsWith('62')) {
+                clean = '62' + clean;
+            }
+            return clean;
+        }
+
+        // =====================================================================
+        // NAVIGASI VIEW (TOKO VS ADMIN + MOBILE PWA BOTTOM BAR)
+        // =====================================================================
+        function updatePwaBottomNav(activeId) {
+            document.querySelectorAll('.pwa-tab').forEach(btn => {
+                if (btn.id === activeId) {
+                    btn.classList.remove('text-slate-500', 'font-medium');
+                    btn.classList.add('text-indigo-600', 'font-bold');
+                } else {
+                    btn.classList.remove('text-indigo-600', 'font-bold');
+                    btn.classList.add('text-slate-500', 'font-medium');
+                }
+            });
+        }
+
+        function switchView(view) {
+            const storeView = document.getElementById('store-view');
+            const adminView = document.getElementById('admin-view');
+            const navStoreBtn = document.getElementById('nav-store-btn');
+            const navAdminBtn = document.getElementById('nav-admin-btn');
+            const navLogoutBtn = document.getElementById('nav-logout-btn');
+
+            if (view === 'store') {
+                storeView.classList.remove('hidden');
+                adminView.classList.add('hidden');
+                navStoreBtn.className = "hidden sm:flex px-3.5 py-2 rounded-xl text-sm font-semibold bg-indigo-50 text-indigo-700 transition items-center gap-2";
+                if (isAdminMenuUnlocked) {
+                    navAdminBtn.className = "flex relative overflow-hidden px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 hover:bg-indigo-950 text-white shadow-md transition-all duration-300 items-center gap-2 group";
+                }
+                // Tampilkan tombol logout hanya jika admin masih login
+                if (isAdminAuthenticated) {
+                    navLogoutBtn.classList.remove('hidden');
+                    navLogoutBtn.classList.add('flex');
+                } else {
+                    navLogoutBtn.classList.add('hidden');
+                    navLogoutBtn.classList.remove('flex');
+                }
+                updatePwaBottomNav('pwa-nav-home');
+                renderStoreProducts();
+            } else if (view === 'admin') {
+                storeView.classList.add('hidden');
+                adminView.classList.remove('hidden');
+                navStoreBtn.className = "hidden sm:flex px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition items-center gap-2";
+                navAdminBtn.className = "flex relative overflow-hidden px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow-md transition-all duration-300 items-center gap-2 group";
+                
+                // Munculkan tombol Logout karena admin sudah masuk
+                navLogoutBtn.classList.remove('hidden');
+                navLogoutBtn.classList.add('flex');
+
+                updatePwaBottomNav('pwa-nav-admin');
+                renderAdminOrders();
+                renderAdminProducts();
+                updateBadgesAndStats();
+            }
+        }
+
+        function openAdminAuth() {
+            if (!isAdminMenuUnlocked) return;
+            if (isAdminAuthenticated) {
+                switchView('admin');
+            } else {
+                document.getElementById('admin-pin-input').value = '';
+                document.getElementById('admin-pin-modal').classList.remove('hidden');
+                setTimeout(() => document.getElementById('admin-pin-input').focus(), 100);
+            }
+        }
+
+        function closeAdminPinModal() {
+            document.getElementById('admin-pin-modal').classList.add('hidden');
+        }
+
+        function verifyAdminPin(e) {
+            e.preventDefault();
+            const pin = document.getElementById('admin-pin-input').value;
+            if (pin === ADMIN_PIN) {
+                isAdminAuthenticated = true;
+                closeAdminPinModal();
+                showToast("Berhasil masuk ke Menu Admin!", "success");
+                switchView('admin');
+            } else {
+                showToast("PIN Admin salah! Coba masukkan 1234", "error");
+            }
+        }
+
+        function switchAdminTab(tab) {
+            const ordersSec = document.getElementById('admin-orders-section');
+            const productsSec = document.getElementById('admin-products-section');
+            const tabOrdersBtn = document.getElementById('tab-orders-btn');
+            const tabProductsBtn = document.getElementById('tab-products-btn');
+
+            if (tab === 'orders') {
+                ordersSec.classList.remove('hidden');
+                productsSec.classList.add('hidden');
+                tabOrdersBtn.className = "px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow transition flex items-center gap-2";
+                tabProductsBtn.className = "px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition flex items-center gap-2";
+                renderAdminOrders();
+            } else {
+                ordersSec.classList.add('hidden');
+                productsSec.classList.remove('hidden');
+                tabProductsBtn.className = "px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow transition flex items-center gap-2";
+                tabOrdersBtn.className = "px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition flex items-center gap-2";
+                renderAdminProducts();
+            }
+        }
+
+        // =====================================================================
+        // KATALOG PRODUK HALAMAN UTAMA + NEXT & PREV PAGINATION
+        // =====================================================================
+        function filterCategory(cat) {
+            storeState.category = cat;
+            storeState.currentPage = 1;
+
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                if (btn.dataset.cat === cat) {
+                    btn.className = "cat-btn active px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white transition";
+                } else {
+                    btn.className = "cat-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition";
+                }
+            });
+
+            if (cat === 'all') updatePwaBottomNav('pwa-nav-home');
+            else if (cat === 'Aplikasi') updatePwaBottomNav('pwa-nav-app');
+            else if (cat === 'Template Blogger Pro') updatePwaBottomNav('pwa-nav-tpl');
+
+            renderStoreProducts();
+        }
+
+        function handleStoreSearch(val) {
+            storeState.search = val.toLowerCase().trim();
+            storeState.currentPage = 1;
+            renderStoreProducts();
+        }
+
+        function changeStorePerPage(val) {
+            storeState.perPage = parseInt(val, 10);
+            storeState.currentPage = 1;
+            renderStoreProducts();
+        }
+
+        function getFilteredStoreProducts() {
+            return products.filter(p => {
+                const matchCat = storeState.category === 'all' || p.category === storeState.category;
+                const matchSearch = p.name.toLowerCase().includes(storeState.search) || p.desc.toLowerCase().includes(storeState.search);
+                return matchCat && matchSearch;
+            });
+        }
+
+        function renderStoreProducts() {
+            const grid = document.getElementById('product-grid');
+            const filtered = getFilteredStoreProducts();
+            const totalItems = filtered.length;
+            const totalPages = Math.max(1, Math.ceil(totalItems / storeState.perPage));
+
+            if (storeState.currentPage > totalPages) storeState.currentPage = totalPages;
+
+            const startIdx = (storeState.currentPage - 1) * storeState.perPage;
+            const endIdx = Math.min(startIdx + storeState.perPage, totalItems);
+            const paginatedItems = filtered.slice(startIdx, endIdx);
+
+            if (paginatedItems.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white rounded-3xl p-12 text-center border border-slate-200">
+                        <div class="w-16 h-16 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center text-2xl mx-auto mb-3">
+                            <i class="fa-solid fa-box-open"></i>
+                        </div>
+                        <h3 class="font-bold text-slate-800 text-lg">Produk tidak ditemukan</h3>
+                        <p class="text-sm text-slate-500 mt-1">Coba kata kunci pencarian lain atau pilih semua kategori.</p>
+                    </div>
+                `;
+            } else {
+                grid.innerHTML = paginatedItems.map(prod => `
+                    <div class="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group">
+                        <div>
+                            <div class="relative aspect-[16/10] bg-slate-100 overflow-hidden cursor-pointer" onclick="openDetailModal('${prod.id}')">
+                                <img src="${prod.image}" alt="${prod.name}" onerror="this.src='https://placehold.co/600x400/e2e8f0/475569?text=Produk+Digital'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                                <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg text-[11px] font-bold shadow-sm ${prod.category === 'Aplikasi' ? 'bg-indigo-600 text-white' : 'bg-amber-500 text-white'}">
+                                    ${prod.category}
+                                </span>
+                            </div>
+                            <div class="p-5">
+                                <h3 onclick="openDetailModal('${prod.id}')" class="font-bold text-slate-900 text-base sm:text-lg leading-snug mb-2 group-hover:text-indigo-600 transition cursor-pointer line-clamp-2">
+                                    ${prod.name}
+                                </h3>
+                                <p class="text-slate-500 text-xs sm:text-sm line-clamp-2 leading-relaxed">
+                                    ${prod.desc}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="px-5 pb-5 pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+                            <div>
+                                <span class="text-[11px] text-slate-400 block">Harga Lisensi</span>
+                                <span class="font-extrabold text-slate-900 text-lg">${formatRupiah(prod.price)}</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="openDetailModal('${prod.id}')" title="Detail Produk" class="p-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-indigo-600 transition">
+                                    <i class="fa-solid fa-eye"></i>
+                                </button>
+                                <button onclick="openCheckoutModal('${prod.id}')" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm shadow-indigo-200 transition flex items-center gap-1.5">
+                                    <i class="fa-solid fa-bag-shopping"></i> Beli
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            document.getElementById('store-page-info').textContent = totalItems === 0
+                ? 'Menampilkan 0 produk'
+                : `Menampilkan ${startIdx + 1} - ${endIdx} dari ${totalItems} produk`;
+
+            document.getElementById('store-prev-btn').disabled = storeState.currentPage <= 1;
+            document.getElementById('store-next-btn').disabled = storeState.currentPage >= totalPages;
+
+            const pageNumbersEl = document.getElementById('store-page-numbers');
+            let pageBtns = '';
+            for (let i = 1; i <= totalPages; i++) {
+                const activeClass = i === storeState.currentPage
+                    ? 'bg-indigo-600 text-white font-bold'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 font-medium';
+                pageBtns += `<button onclick="goToStorePage(${i})" class="w-8 h-8 rounded-lg text-xs transition ${activeClass}">${i}</button>`;
+            }
+            pageNumbersEl.innerHTML = pageBtns;
+        }
+
+        function prevStorePage() {
+            if (storeState.currentPage > 1) {
+                storeState.currentPage--;
+                renderStoreProducts();
+                document.getElementById('katalog-section').scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        function nextStorePage() {
+            const totalPages = Math.ceil(getFilteredStoreProducts().length / storeState.perPage);
+            if (storeState.currentPage < totalPages) {
+                storeState.currentPage++;
+                renderStoreProducts();
+                document.getElementById('katalog-section').scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        function goToStorePage(page) {
+            storeState.currentPage = page;
+            renderStoreProducts();
+            document.getElementById('katalog-section').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // =====================================================================
+        // MODAL DETAIL PRODUK
+        // =====================================================================
+        function openDetailModal(prodId) {
+            const prod = products.find(p => p.id === prodId);
+            if (!prod) return;
+
+            document.getElementById('detail-img').src = prod.image;
+            document.getElementById('detail-cat').textContent = prod.category;
+            document.getElementById('detail-name').textContent = prod.name;
+            document.getElementById('detail-price').textContent = formatRupiah(prod.price);
+            document.getElementById('detail-desc').textContent = prod.desc;
+
+            const demoBtn = document.getElementById('detail-demo-btn');
+            if (prod.demo && prod.demo.trim() !== '') {
+                demoBtn.href = prod.demo;
+                demoBtn.classList.remove('hidden');
+            } else {
+                demoBtn.classList.add('hidden');
+            }
+
+            document.getElementById('detail-buy-btn').onclick = () => {
+                closeDetailModal();
+                openCheckoutModal(prod.id);
+            };
+
+            document.getElementById('detail-modal').classList.remove('hidden');
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detail-modal').classList.add('hidden');
+        }
+
+        // =====================================================================
+        // CHECKOUT QRIS TOKO PARIONO & KONFIRMASI WHATSAPP (085210212740)
+        // =====================================================================
+        function openCheckoutModal(prodId) {
+            const prod = products.find(p => p.id === prodId);
+            if (!prod) return;
+
+            selectedCheckoutProduct = prod;
+            document.getElementById('modal-prod-img').src = prod.image;
+            document.getElementById('modal-prod-cat').textContent = prod.category;
+            document.getElementById('modal-prod-name').textContent = prod.name;
+            document.getElementById('modal-prod-price').textContent = formatRupiah(prod.price);
+
+            const qrContainer = document.getElementById('qris-canvas-container');
+            qrContainer.innerHTML = '';
+            const qrisPayload = `00020101021126610014ID.CO.QRIS.WWW01189360091500000000000215ID10222045927140303A015204599953033605802ID5912Toko Pariono6005JAMBI6304ABCD`;
+            new QRCode(qrContainer, {
+                text: qrisPayload,
+                width: 175,
+                height: 175,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.M
+            });
+
+            document.getElementById('checkout-modal').classList.remove('hidden');
+        }
+
+        function closeCheckoutModal() {
+            document.getElementById('checkout-modal').classList.add('hidden');
+        }
+
+        function processOrderAndWhatsApp(e) {
+            e.preventDefault();
+            if (!selectedCheckoutProduct) return;
+
+            const buyerName = document.getElementById('buyer-name').value.trim();
+            const buyerWa = document.getElementById('buyer-wa').value.trim();
+
+            if (!buyerName || !buyerWa) {
+                showToast("Harap isi Nama dan Nomor WhatsApp Anda!", "error");
+                return;
+            }
+
+            const orderId = "ORD-" + Math.floor(1000 + Math.random() * 9000);
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' +
+                            now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+
+            const newOrder = {
+                id: orderId,
+                date: dateStr,
+                buyerName: buyerName,
+                buyerWa: buyerWa,
+                productId: selectedCheckoutProduct.id,
+                productName: selectedCheckoutProduct.name,
+                price: selectedCheckoutProduct.price,
+                gdriveLink: selectedCheckoutProduct.gdrive,
+                status: "pending"
+            };
+
+            orders.unshift(newOrder);
+            updateBadgesAndStats();
+            closeCheckoutModal();
+            document.getElementById('checkout-form').reset();
+
+            showToast("Pesanan tercatat! Mengalihkan ke WhatsApp Admin...", "success");
+
+            const waText = `Halo Admin *Toko Pariono Digital* 👋\n\n` +
+                `Saya sudah melakukan pembayaran via *QRIS Toko Pariono* untuk pesanan berikut:\n\n` +
+                `🧾 *ID Pesanan:* ${orderId}\n` +
+                `📦 *Produk:* ${selectedCheckoutProduct.name}\n` +
+                `💰 *Nominal:* ${formatRupiah(selectedCheckoutProduct.price)}\n` +
+                `👤 *Nama Pemesan:* ${buyerName}\n` +
+                `📱 *No. WA Penerima:* ${buyerWa}\n\n` +
+                `Mohon dicek dan dikirimkan *Link Google Drive* produknya ya kak. Terima kasih! 🙏`;
+
+            const waUrl = `https://wa.me/${ADMIN_WA_NUMBER}?text=${encodeURIComponent(waText)}`;
+            window.open(waUrl, '_blank');
+        }
+
+        // =====================================================================
+        // MENU ADMIN: KELOLA PESANAN & OTOMATISASI LINK GOOGLE DRIVE
+        // =====================================================================
+        function updateBadgesAndStats() {
+            const pendingCount = orders.filter(o => o.status === 'pending').length;
+            const paidCount = orders.filter(o => o.status === 'paid').length;
+
+            const badge = document.getElementById('pending-badge');
+            const pwaBadge = document.getElementById('pwa-pending-badge');
+            if (pendingCount > 0) {
+                badge.textContent = pendingCount;
+                badge.classList.remove('hidden');
+                pwaBadge.textContent = pendingCount;
+                pwaBadge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+                pwaBadge.classList.add('hidden');
+            }
+
+            document.getElementById('admin-order-count').textContent = orders.length;
+            document.getElementById('stat-pending').textContent = pendingCount;
+            document.getElementById('stat-paid').textContent = paidCount;
+            document.getElementById('stat-products').textContent = products.length;
+        }
+
+        function renderAdminOrders() {
+            const tbody = document.getElementById('admin-orders-tbody');
+            const filterStatus = document.getElementById('order-status-filter').value;
+
+            const filteredOrders = orders.filter(o => filterStatus === 'all' || o.status === filterStatus);
+            const totalItems = filteredOrders.length;
+            const totalPages = Math.max(1, Math.ceil(totalItems / adminOrderPerPage));
+
+            if (adminOrderPage > totalPages) adminOrderPage = totalPages;
+
+            const startIdx = (adminOrderPage - 1) * adminOrderPerPage;
+            const endIdx = Math.min(startIdx + adminOrderPerPage, totalItems);
+            const paginatedOrders = filteredOrders.slice(startIdx, endIdx);
+
+            if (paginatedOrders.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="py-10 text-center text-slate-400">
+                            Belum ada data pesanan pada filter ini.
+                        </td>
+                    </tr>
+                `;
+            } else {
+                tbody.innerHTML = paginatedOrders.map(ord => {
+                    const isPaid = ord.status === 'paid';
+                    
+                    const gdriveColumn = isPaid
+                        ? `<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 max-w-xs">
+                               <div class="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 mb-1">
+                                   <i class="fa-brands fa-google-drive"></i> Link Drive Siap Kirim:
+                               </div>
+                               <input type="text" readonly value="${ord.gdriveLink}" class="w-full text-xs bg-white border border-emerald-200 rounded-lg px-2 py-1 text-slate-700 font-mono focus:outline-none">
+                           </div>`
+                        : `<span class="inline-flex items-center gap-1.5 text-xs text-slate-400 italic bg-slate-100 px-3 py-1.5 rounded-xl">
+                               <i class="fa-solid fa-lock"></i> Terkunci (Menunggu Bayar)
+                           </span>`;
+
+                    const actionButtons = isPaid
+                        ? `<div class="flex flex-col sm:flex-row items-end sm:items-center justify-end gap-2">
+                               <button onclick="sendDriveToCustomerWa('${ord.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5 whitespace-nowrap">
+                                   <i class="fa-brands fa-whatsapp text-sm"></i> Kirim Link ke Pelanggan
+                               </button>
+                               <button onclick="toggleOrderStatus('${ord.id}')" title="Batalkan Status Lunas" class="p-2 rounded-xl border border-slate-200 text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition text-xs">
+                                   <i class="fa-solid fa-rotate-left"></i>
+                               </button>
+                           </div>`
+                        : `<div class="flex items-center justify-end gap-2">
+                               <button onclick="toggleOrderStatus('${ord.id}')" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5 whitespace-nowrap">
+                                   <i class="fa-solid fa-check-double"></i> Konfirmasi Sudah Bayar
+                               </button>
+                           </div>`;
+
+                    return `
+                        <tr class="hover:bg-slate-50/80 transition">
+                            <td class="py-3.5 px-4 align-top">
+                                <span class="font-bold text-slate-900 block">${ord.id}</span>
+                                <span class="text-[11px] text-slate-400">${ord.date}</span>
+                            </td>
+                            <td class="py-3.5 px-4 align-top">
+                                <span class="font-semibold text-slate-800 block">${ord.buyerName}</span>
+                                <span class="text-xs text-emerald-600 font-mono"><i class="fa-brands fa-whatsapp mr-1"></i>${ord.buyerWa}</span>
+                            </td>
+                            <td class="py-3.5 px-4 align-top">
+                                <span class="font-semibold text-slate-800 block max-w-[200px] truncate" title="${ord.productName}">${ord.productName}</span>
+                                <span class="text-xs font-bold text-indigo-600">${formatRupiah(ord.price)}</span>
+                            </td>
+                            <td class="py-3.5 px-4 align-top">
+                                ${isPaid
+                                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700"><i class="fa-solid fa-circle-check"></i> Sudah Dibayar</span>`
+                                    : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700"><i class="fa-solid fa-clock"></i> Menunggu Bayar</span>`
+                                }
+                            </td>
+                            <td class="py-3.5 px-4 align-top">
+                                ${gdriveColumn}
+                            </td>
+                            <td class="py-3.5 px-4 align-top text-right">
+                                ${actionButtons}
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            document.getElementById('admin-order-page-info').textContent = totalItems === 0
+                ? 'Menampilkan 0 pesanan'
+                : `Menampilkan ${startIdx + 1} - ${endIdx} dari ${totalItems} pesanan`;
+            document.getElementById('admin-order-page-num').textContent = `Hal ${adminOrderPage} / ${totalPages}`;
+            document.getElementById('admin-order-prev-btn').disabled = adminOrderPage <= 1;
+            document.getElementById('admin-order-next-btn').disabled = adminOrderPage >= totalPages;
+        }
+
+        function prevAdminOrderPage() {
+            if (adminOrderPage > 1) {
+                adminOrderPage--;
+                renderAdminOrders();
+            }
+        }
+
+        function nextAdminOrderPage() {
+            const filterStatus = document.getElementById('order-status-filter').value;
+            const totalItems = orders.filter(o => filterStatus === 'all' || o.status === filterStatus).length;
+            const totalPages = Math.ceil(totalItems / adminOrderPerPage);
+            if (adminOrderPage < totalPages) {
+                adminOrderPage++;
+                renderAdminOrders();
+            }
+        }
+
+        function toggleOrderStatus(orderId) {
+            const ord = orders.find(o => o.id === orderId);
+            if (!ord) return;
+
+            if (ord.status === 'pending') {
+                ord.status = 'paid';
+                const prod = products.find(p => p.id === ord.productId);
+                if (prod) ord.gdriveLink = prod.gdrive;
+                showToast(`Pembayaran ${ord.id} dikonfirmasi! Link Google Drive otomatis muncul.`, "success");
+            } else {
+                ord.status = 'pending';
+                showToast(`Status ${ord.id} dikembalikan ke Menunggu Bayar.`, "info");
+            }
+
+            updateBadgesAndStats();
+            renderAdminOrders();
+        }
+
+        function sendDriveToCustomerWa(orderId) {
+            const ord = orders.find(o => o.id === orderId);
+            if (!ord) return;
+
+            const customerWa = formatWaNumber(ord.buyerWa);
+            const message = `Halo Kak *${ord.buyerName}* 👋\n\n` +
+                `Terima kasih telah berbelanja di *Toko Pariono Digital*! Pembayaran Anda untuk pesanan *${ord.id}* telah kami terima.\n\n` +
+                `📦 *Produk:* ${ord.productName}\n` +
+                `🔗 *Link Download Google Drive:*\n${ord.gdriveLink}\n\n` +
+                `Silakan diunduh dan disimpan ya kak. Jika ada kendala instalasi silakan hubungi kami kembali. Sukses selalu! 🚀`;
+
+            const url = `https://wa.me/${customerWa}?text=${encodeURIComponent(message)}`;
+            window.open(url, '_blank');
+        }
+
+        // =====================================================================
+        // MENU ADMIN: UPLOAD FOTO DARI KOMPUTER & CRUD PRODUK + NEXT/PREV
+        // =====================================================================
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (!file.type.startsWith('image/')) {
+                showToast("File harus berupa gambar (JPG, PNG, WEBP)!", "error");
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const img = new Image();
+                img.onload = function () {
+                    const canvas = document.createElement('canvas');
+                    const maxWidth = 800;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > maxWidth) {
+                        height = Math.round((height * maxWidth) / width);
+                        width = maxWidth;
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    uploadedImageBase64 = canvas.toDataURL('image/jpeg', 0.82);
+
+                    document.getElementById('image-preview-el').src = uploadedImageBase64;
+                    document.getElementById('image-preview-wrapper').classList.remove('hidden');
+                    document.getElementById('image-upload-placeholder').classList.add('hidden');
+                    showToast("Gambar berhasil dimuat dari komputer!", "success");
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function saveProduct(e) {
+            e.preventDefault();
+
+            const id = document.getElementById('prod-id').value;
+            const name = document.getElementById('prod-name').value.trim();
+            const category = document.getElementById('prod-category').value;
+            const price = parseInt(document.getElementById('prod-price').value, 10);
+            const gdrive = document.getElementById('prod-gdrive').value.trim();
+            const demo = document.getElementById('prod-demo').value.trim();
+            const desc = document.getElementById('prod-desc').value.trim();
+
+            if (!id && !uploadedImageBase64) {
+                showToast("Silakan pilih gambar produk dari komputer Anda terlebih dahulu!", "error");
+                return;
+            }
+
+            if (id) {
+                const idx = products.findIndex(p => p.id === id);
+                if (idx !== -1) {
+                    products[idx] = {
+                        ...products[idx],
+                        name,
+                        category,
+                        price,
+                        gdrive,
+                        demo,
+                        desc,
+                        image: uploadedImageBase64 || products[idx].image
+                    };
+                    showToast("Produk berhasil diperbarui!", "success");
+                }
+            } else {
+                const newProd = {
+                    id: "PRD-" + Math.floor(100 + Math.random() * 900),
+                    name,
+                    category,
+                    price,
+                    image: uploadedImageBase64,
+                    gdrive,
+                    demo,
+                    desc
+                };
+                products.unshift(newProd);
+                showToast("Produk baru berhasil ditambahkan ke katalog!", "success");
+            }
+
+            resetProductForm();
+            renderAdminProducts();
+            renderStoreProducts();
+            updateBadgesAndStats();
+        }
+
+        function editProduct(prodId) {
+            const prod = products.find(p => p.id === prodId);
+            if (!prod) return;
+
+            document.getElementById('prod-id').value = prod.id;
+            document.getElementById('prod-name').value = prod.name;
+            document.getElementById('prod-category').value = prod.category;
+            document.getElementById('prod-price').value = prod.price;
+            document.getElementById('prod-gdrive').value = prod.gdrive;
+            document.getElementById('prod-demo').value = prod.demo || '';
+            document.getElementById('prod-desc').value = prod.desc;
+
+            uploadedImageBase64 = prod.image;
+            document.getElementById('image-preview-el').src = prod.image;
+            document.getElementById('image-preview-wrapper').classList.remove('hidden');
+            document.getElementById('image-upload-placeholder').classList.add('hidden');
+
+            document.getElementById('form-product-title').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-500 mr-1.5"></i> Edit Produk`;
+            document.getElementById('save-prod-btn-text').textContent = "Update Perubahan Produk";
+            document.getElementById('cancel-edit-btn').classList.remove('hidden');
+
+            document.getElementById('product-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function resetProductForm() {
+            document.getElementById('product-form').reset();
+            document.getElementById('prod-id').value = '';
+            uploadedImageBase64 = '';
+            document.getElementById('image-preview-wrapper').classList.add('hidden');
+            document.getElementById('image-upload-placeholder').classList.remove('hidden');
+            document.getElementById('form-product-title').innerHTML = `<i class="fa-solid fa-plus-circle text-indigo-600 mr-1.5"></i> Tambah Produk Baru`;
+            document.getElementById('save-prod-btn-text').textContent = "Simpan Produk ke Toko";
+            document.getElementById('cancel-edit-btn').classList.add('hidden');
+        }
+
+        function deleteProduct(prodId) {
+            products = products.filter(p => p.id !== prodId);
+            showToast("Produk berhasil dihapus dari katalog.", "info");
+            renderAdminProducts();
+            renderStoreProducts();
+            updateBadgesAndStats();
+        }
+
+        function renderAdminProducts() {
+            const listEl = document.getElementById('admin-products-list');
+            const keyword = document.getElementById('admin-prod-search').value.toLowerCase().trim();
+
+            const filtered = products.filter(p =>
+                p.name.toLowerCase().includes(keyword) || p.category.toLowerCase().includes(keyword)
+            );
+
+            const totalItems = filtered.length;
+            const totalPages = Math.max(1, Math.ceil(totalItems / adminProdPerPage));
+
+            if (adminProdPage > totalPages) adminProdPage = totalPages;
+
+            const startIdx = (adminProdPage - 1) * adminProdPerPage;
+            const endIdx = Math.min(startIdx + adminProdPerPage, totalItems);
+            const paginatedProds = filtered.slice(startIdx, endIdx);
+
+            if (paginatedProds.length === 0) {
+                listEl.innerHTML = `<p class="text-center text-sm text-slate-400 py-8">Tidak ada produk yang cocok.</p>`;
+            } else {
+                listEl.innerHTML = paginatedProds.map(prod => `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl border border-slate-200 hover:border-indigo-300 bg-slate-50/50 transition">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <img src="${prod.image}" alt="${prod.name}" class="w-16 h-12 rounded-xl object-cover bg-white border border-slate-200 shrink-0">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-700">${prod.category}</span>
+                                    <span class="text-xs font-extrabold text-slate-900">${formatRupiah(prod.price)}</span>
+                                </div>
+                                <h4 class="font-bold text-sm text-slate-800 truncate mt-0.5">${prod.name}</h4>
+                                <p class="text-[11px] text-sky-600 truncate"><i class="fa-brands fa-google-drive mr-1"></i>${prod.gdrive}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-end gap-2 shrink-0">
+                            <button onclick="editProduct('${prod.id}')" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-bold border border-amber-200 transition">
+                                <i class="fa-solid fa-pen mr-1"></i> Edit
+                            </button>
+                            <button onclick="deleteProduct('${prod.id}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold border border-rose-200 transition">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            document.getElementById('admin-prod-page-info').textContent = totalItems === 0
+                ? 'Menampilkan 0 produk'
+                : `Menampilkan ${startIdx + 1} - ${endIdx} dari ${totalItems} produk`;
+            document.getElementById('admin-prod-page-num').textContent = `Hal ${adminProdPage} / ${totalPages}`;
+            document.getElementById('admin-prod-prev-btn').disabled = adminProdPage <= 1;
+            document.getElementById('admin-prod-next-btn').disabled = adminProdPage >= totalPages;
+        }
+
+        function prevAdminProdPage() {
+            if (adminProdPage > 1) {
+                adminProdPage--;
+                renderAdminProducts();
+            }
+        }
+
+        function nextAdminProdPage() {
+            const keyword = document.getElementById('admin-prod-search').value.toLowerCase().trim();
+            const totalItems = products.filter(p => p.name.toLowerCase().includes(keyword) || p.category.toLowerCase().includes(keyword)).length;
+            const totalPages = Math.ceil(totalItems / adminProdPerPage);
+            if (adminProdPage < totalPages) {
+                adminProdPage++;
+                renderAdminProducts();
+            }
+        }
+    </script>
+</body>
+</html>
